@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
+  <title>HeatGeo Distance</title>
+  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 15 8 5 16 7 22 17 13 20Z" />
+    <path d="M2 15 10 11 16 7 13 20Z" fill="#92CBE2" stroke-width="1.1" />
+    <path d="M8 5 10 11 22 17" fill="none" stroke-width="1.1" />
+    <path d="M4 15 8 9 13 10 19 15" stroke="#FF8A36" stroke-width="2.4" fill="none" />
+    <circle cx="4" cy="15" r="2.25" fill="#388EB8" stroke-width="1.2" />
+    <circle cx="19" cy="15" r="2.25" fill="#FF8A36" stroke-width="1.2" />
+  </g>
+</svg>

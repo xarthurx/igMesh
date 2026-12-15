@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
+  <title>Quad Mesh Planarize</title>
+  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 15 14.5 11 22 17 9.5 21Z" />
+    <path d="M2 15 22 17 9.5 21Z" fill="#92CBE2" stroke-width="1.1" />
+    <path d="M10.5 2H14V8.5H17.5L12.25 14 7 8.5H10.5Z" fill="#FF8A36" stroke-width="1.2" />
+  </g>
+</svg>

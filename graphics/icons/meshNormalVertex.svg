@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
+  <title>Vertex Normal</title>
+  <g fill="#DCECF2" stroke="#153843" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 16 8 13 22 16 14 21.5Z" />
+    <path d="M8 13 14 21.5 22 16Z" fill="#92CBE2" stroke-width="1" />
+    <path d="M8 13V4" stroke="#4BAAD2" stroke-width="2.5" />
+    <path d="M4.7 7 8 2 11.3 7Z" fill="#4BAAD2" stroke-width=".85" />
+    <circle cx="8" cy="13" r="2.6" fill="#FF8A36" stroke-width="1.25" />
+  </g>
+</svg>

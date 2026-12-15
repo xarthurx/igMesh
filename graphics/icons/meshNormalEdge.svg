@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
+  <title>Edge Normal</title>
+  <g fill="#DCECF2" stroke="#153843" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 17 10 10.5 22 14 14 21.5Z" />
+    <path d="M2 17 14 21.5 22 14Z" fill="#92CBE2" stroke-width="1" />
+    <path d="M12 15.5V4" stroke="#4BAAD2" stroke-width="2.5" />
+    <path d="M8.7 7 12 2 15.3 7Z" fill="#4BAAD2" stroke-width=".85" />
+    <path d="M2.8 17 21.2 14" stroke="#FF8A36" stroke-width="2.5" />
+  </g>
+</svg>

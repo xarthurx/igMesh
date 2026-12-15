@@ -36,7 +36,7 @@ The library features tools for extracting both low-level information (e.g. verte
 
 ### Components Overview
 
-![](https://raw.githubusercontent.com/xarthurx/igMesh/master/graphics/overview_img.png)
+![igMesh component icons by Grasshopper category](../graphics/overview_img.png)
 
 ### Showcase
 
@@ -118,6 +118,8 @@ Below is an incomplete list of functions that `igMesh` plans to provide. The lis
 ## Contribution
 
 You need `Visual Studio 2022` and `CMake` to compile the project.
+
+To add or change a component icon, see the [icon design and export guide](../scripts/icons/README.md).
 
 ### Prebuild for CPP Dependencies
 

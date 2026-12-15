@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
+  <title>Corner Normal</title>
+  <g fill="#DCECF2" stroke="#153843" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 15 11 9.5 21 12 19 19 11 21Z" />
+    <path d="M11 9.5V21L19 19 21 12Z" fill="#92CBE2" stroke-width="1.05" />
+    <path d="M11 21V14A7 7 0 0 0 5.2 17.1Z" fill="#FF8A36" stroke-width="1" />
+    <path d="M11 20 16 4" stroke="#4BAAD2" stroke-width="2.4" />
+    <path d="M11.6 6 16.7 2 18 8Z" fill="#4BAAD2" stroke-width=".85" />
+  </g>
+</svg>
