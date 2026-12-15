@@ -73,7 +73,8 @@ public class IGM_constrained_scalar : GH_Component {
 
     if (con_idx.Count != con_val.Count) {
       AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
-                        "# of vertices and # of corresponding constrained values do not match.");
+                        $"Got {con_idx.Count} constraint indices but {con_val.Count} constraint " +
+                            "values; each index needs exactly one value.");
       return;
     }
 
@@ -84,8 +85,26 @@ public class IGM_constrained_scalar : GH_Component {
       }
     }
 
+    // Repeated or out-of-range indices crash the native solver, so they are caught here.
+    var check = MeshUtils.CheckScalarConstraints(mesh, con_idx, con_val);
+    if (!check.IsValid) {
+      foreach (var error in check.Errors)
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Error, error);
+      return;
+    }
+    if (check.DuplicatesRemoved > 0) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning,
+                        $"{check.DuplicatesRemoved} repeated (index, value) pair(s) were ignored.");
+    }
+
     // call the GeoSharPlusNET function to solve the constrained scalar field
     var scalarV = MeshUtils.GetConstrainedScalar(ref mesh, ref con_idx, ref con_val);
+    if (scalarV.Count != mesh.Vertices.Count) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
+                        "The scalar field could not be solved for this mesh (check for " +
+                            "degenerate faces).");
+      return;
+    }
 
     // assign to the output
     DA.SetDataList(0, scalarV);

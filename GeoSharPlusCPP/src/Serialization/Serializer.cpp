@@ -37,7 +37,7 @@ inline void* AllocateInteropMemory(size_t size) {
 // Cross-platform memory deallocation for C# interop
 // This should only be used in error paths before the buffer is returned to C#
 // Once returned to C#, the memory MUST be freed by Marshal.FreeCoTaskMem
-inline void FreeInteropMemory(void* ptr) {
+void FreeInteropMemory(void* ptr) {
 #ifdef _WIN32
   CoTaskMemFree(ptr);
 #else

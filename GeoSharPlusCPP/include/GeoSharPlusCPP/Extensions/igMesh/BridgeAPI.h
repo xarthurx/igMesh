@@ -246,14 +246,18 @@ GSP_API bool GSP_CALL IGM_constrained_scalar(const uint8_t* inBufferMesh,
                                              uint8_t** outBuffer,
                                              int* outSize);
 
-// Extract isoline points from a scalar field
-GSP_API bool GSP_CALL IGM_extract_isoline_from_scalar(const uint8_t* inBufferMesh,
-                                                      int inSizeMesh,
-                                                      const uint8_t* inBufferScalar,
-                                                      int inSizeScalar,
-                                                      const uint8_t* inBufferIsoValues,
-                                                      int inSizeIsoValues,
-                                                      uint8_t** outBuffer,
-                                                      int* outSize);
+// Extract isolines of a per-vertex scalar field as polylines that follow the mesh.
+// outBufferPoints: points of all polylines back to back (closed ones repeat their first point).
+// outBufferInfo: int array of [isoIndex, pointCount] per polyline, in the same order.
+GSP_API bool GSP_CALL IGM_extract_isoline_polylines(const uint8_t* inBufferMesh,
+                                                    int inSizeMesh,
+                                                    const uint8_t* inBufferScalar,
+                                                    int inSizeScalar,
+                                                    const uint8_t* inBufferIsoValues,
+                                                    int inSizeIsoValues,
+                                                    uint8_t** outBufferPoints,
+                                                    int* outSizePoints,
+                                                    uint8_t** outBufferInfo,
+                                                    int* outSizeInfo);
 
 }  // extern "C"

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 
 using GSP;
 using GSP.Adapters.Rhino;
+using GSP.Core;
 
 namespace igMesh.Native {
 public static class MeshUtils {
@@ -817,8 +818,10 @@ public static class MeshUtils {
   /// <param name="mesh">Input mesh</param>
   /// <param name="constraintIndices">Indices of constrained vertices</param>
   /// <param name="constraintValues">Values for constrained vertices</param>
-  /// <returns>Scalar values for all vertices</returns>
+  /// <returns>Scalar values for all vertices; empty if the native solve fails</returns>
   /// <exception cref="ArgumentNullException"></exception>
+  /// <exception cref="ArgumentException">The constraints cannot define a field on this mesh
+  /// (see <see cref="CheckScalarConstraints"/>).</exception>
   public static List<double> GetLaplacianScalar(ref Mesh mesh,
                                                 ref List<int> constraintIndices,
                                                 ref List<double> constraintValues) {
@@ -828,13 +831,16 @@ public static class MeshUtils {
       throw new ArgumentNullException(nameof(constraintIndices));
     if (constraintValues == null)
       throw new ArgumentNullException(nameof(constraintValues));
-    if (constraintIndices.Count != constraintValues.Count)
-      throw new ArgumentException("Constraint indices and values must have the same count");
+
+    // The native solver (libigl) cannot recover from repeated or out-of-range indices.
+    var check = CheckScalarConstraints(mesh, constraintIndices, constraintValues);
+    if (!check.IsValid)
+      throw new ArgumentException(check.Errors[0]);
 
     // Serialize mesh and constraint data to buffers
     var meshBuffer = Wrapper.ToMeshBuffer(mesh);
-    var indicesBuffer = Wrapper.ToIntArrayBuffer(constraintIndices);
-    var valuesBuffer = Wrapper.ToDoubleArrayBuffer(constraintValues);
+    var indicesBuffer = Wrapper.ToIntArrayBuffer(check.Indices);
+    var valuesBuffer = Wrapper.ToDoubleArrayBuffer(check.Values);
 
     // Call the native function
     var success = igMeshBridge.IGM_laplacian_scalar(meshBuffer,
@@ -1033,13 +1039,29 @@ public static class MeshUtils {
   }
 
   /// <summary>
+  /// Checks constraints for <see cref="GetConstrainedScalar"/> against the mesh: one value per
+  /// index, indices in range, each vertex fixed to a single value, and every vertex connected to
+  /// some constraint. A vertex listed twice with the same value is dropped from the result.
+  /// </summary>
+  public static ScalarConstraints.Report CheckScalarConstraints(
+      Mesh mesh,
+      IReadOnlyList<int> constraintIndices,
+      IReadOnlyList<double> constraintValues) =>
+      ScalarConstraints.Check(mesh.Vertices.Count,
+                              mesh.Faces.Select(f => (f.A, f.B, f.C, f.D)),
+                              constraintIndices,
+                              constraintValues);
+
+  /// <summary>
   /// Computes a constrained scalar field on mesh vertices using Laplacian smoothing.
   /// /// </summary>
   /// <param name="mesh">Input mesh</param>
   /// <param name="constraintIndices">Indices of constrained vertices</param>
   /// <param name="constraintValues">Values for constrained vertices</param>
-  /// <returns>Scalar values for all vertices</returns>
+  /// <returns>Scalar values for all vertices; empty if the native solve fails</returns>
   /// <exception cref="ArgumentNullException"></exception>
+  /// <exception cref="ArgumentException">The constraints cannot define a field on this mesh
+  /// (see <see cref="CheckScalarConstraints"/>).</exception>
   public static List<double> GetConstrainedScalar(ref Mesh mesh,
                                                   ref List<int> constraintIndices,
                                                   ref List<double> constraintValues) {
@@ -1049,13 +1071,16 @@ public static class MeshUtils {
       throw new ArgumentNullException(nameof(constraintIndices));
     if (constraintValues == null)
       throw new ArgumentNullException(nameof(constraintValues));
-    if (constraintIndices.Count != constraintValues.Count)
-      throw new ArgumentException("Constraint indices and values must have the same count");
+
+    // The native solver (libigl) cannot recover from repeated or out-of-range indices.
+    var check = CheckScalarConstraints(mesh, constraintIndices, constraintValues);
+    if (!check.IsValid)
+      throw new ArgumentException(check.Errors[0]);
 
     // Serialize mesh and constraint data to buffers
     var meshBuffer = Wrapper.ToMeshBuffer(mesh);
-    var indicesBuffer = Wrapper.ToIntArrayBuffer(constraintIndices);
-    var valuesBuffer = Wrapper.ToDoubleArrayBuffer(constraintValues);
+    var indicesBuffer = Wrapper.ToIntArrayBuffer(check.Indices);
+    var valuesBuffer = Wrapper.ToDoubleArrayBuffer(check.Values);
 
     // Call the native function
     var success = igMeshBridge.IGM_constrained_scalar(meshBuffer,
@@ -1082,15 +1107,16 @@ public static class MeshUtils {
   }
 
   /// <summary>
-  /// Extracts isoline points from a scalar field defined on mesh vertices.
-  /// Points are sorted into connected polylines for each isoline value.
-  /// /// </summary>
+  /// Extracts isolines of a per-vertex scalar field as polylines that follow the mesh.
+  /// </summary>
   /// <param name="mesh">Input mesh</param>
-  /// <param name="meshScalar">Scalar values defined on vertices</param>
-  /// <param name="isoValues">Isoline parameter values (typically in [0, 1])</param>
-  /// <returns>List of lists of points, one sorted polyline for each isoline</returns>
+  /// <param name="meshScalar">One scalar value per mesh vertex</param>
+  /// <param name="isoValues">Values at which to extract isolines</param>
+  /// <returns>For each iso value (same order as <paramref name="isoValues"/>), the connected
+  /// polylines of that level set, each ordered along the curve; closed polylines repeat their
+  /// first point at the end. Empty if the native extraction fails.</returns>
   /// <exception cref="ArgumentNullException"></exception>
-  public static List<List<Point3d>>
+  public static List<List<List<Point3d>>>
   GetIsolineFromScalar(ref Mesh mesh, ref List<double> meshScalar, ref List<double> isoValues) {
     if (mesh == null)
       throw new ArgumentNullException(nameof(mesh));
@@ -1104,300 +1130,46 @@ public static class MeshUtils {
     var scalarBuffer = Wrapper.ToDoubleArrayBuffer(meshScalar);
     var isoBuffer = Wrapper.ToDoubleArrayBuffer(isoValues);
 
-    // Call the native function
-    var success = igMeshBridge.IGM_extract_isoline_from_scalar(meshBuffer,
-                                                               meshBuffer.Length,
-                                                               scalarBuffer,
-                                                               scalarBuffer.Length,
-                                                               isoBuffer,
-                                                               isoBuffer.Length,
-                                                               out IntPtr outBuffer,
-                                                               out int outSize);
+    var success = igMeshBridge.IGM_extract_isoline_polylines(meshBuffer,
+                                                             meshBuffer.Length,
+                                                             scalarBuffer,
+                                                             scalarBuffer.Length,
+                                                             isoBuffer,
+                                                             isoBuffer.Length,
+                                                             out IntPtr outPoints,
+                                                             out int outPointsSize,
+                                                             out IntPtr outInfo,
+                                                             out int outInfoSize);
 
-    if (!success || outBuffer == IntPtr.Zero) {
-      return new List<List<Point3d>>();
+    // Take ownership of both buffers before checking success, so neither can leak.
+    var pointBytes = MarshalHelper.CopyAndFree(outPoints, outPointsSize);
+    var infoBytes = MarshalHelper.CopyAndFree(outInfo, outInfoSize);
+    if (!success || pointBytes.Length == 0 || infoBytes.Length == 0) {
+      return new List<List<List<Point3d>>>();
     }
 
-    // Copy the result from unmanaged memory to a managed byte array
-    var byteArray = new byte[outSize];
-    Marshal.Copy(outBuffer, byteArray, 0, outSize);
-    Marshal.FreeCoTaskMem(outBuffer);  // Free the unmanaged memory
+    // Points of all polylines back to back; info holds [isoIndex, pointCount] per polyline.
+    var points = Wrapper.FromPointArrayBuffer(pointBytes);
+    var info = Wrapper.FromIntArrayBuffer(infoBytes);
 
-    // Deserialize all points
-    var allPoints = Wrapper.FromPointArrayBuffer(byteArray);
-
-    if (allPoints.Length == 0) {
-      return new List<List<Point3d>>();
+    var isolines = new List<List<List<Point3d>>>(isoValues.Count);
+    for (int i = 0; i < isoValues.Count; i++) {
+      isolines.Add(new List<List<Point3d>>());
     }
 
-    // Group points by isoline and sort them into connected polylines
-    int pointsPerIsoline = allPoints.Length / isoValues.Count;
-    var isolinePolylines = new List<List<Point3d>>();
-
-    for (int isoIdx = 0; isoIdx < isoValues.Count; isoIdx++) {
-      int startIdx = isoIdx * pointsPerIsoline;
-      int endIdx = Math.Min(startIdx + pointsPerIsoline, allPoints.Length);
-
-      if (startIdx >= endIdx) {
-        isolinePolylines.Add(new List<Point3d>());
-        continue;
+    int offset = 0;
+    for (int k = 0; k + 1 < info.Length; k += 2) {
+      int isoIndex = info[k];
+      int count = info[k + 1];
+      if (isoIndex < 0 || isoIndex >= isoValues.Count || count < 0 ||
+          offset + count > points.Length) {
+        return new List<List<List<Point3d>>>();
       }
-
-      // Extract points for this isoline
-      var isolinePoints = new List<Point3d>();
-      for (int j = startIdx; j < endIdx; j++) {
-        isolinePoints.Add(allPoints[j]);
-      }
-
-      // Sort points into a connected polyline using greedy nearest-neighbor
-      var sortedPolyline = SortPointsIntoPolyline(isolinePoints);
-      isolinePolylines.Add(sortedPolyline);
+      isolines[isoIndex].Add(new List<Point3d>(new ArraySegment<Point3d>(points, offset, count)));
+      offset += count;
     }
 
-    return isolinePolylines;
-  }
-
-  /// <summary>
-  /// Helper method to sort unordered points into a connected polyline.
-  /// Uses KD-tree for fast neighbor queries and direction clustering for endpoint detection.
-  /// Removes duplicate/overlapping points before sorting.
-  /// </summary>
-  private static List<Point3d> SortPointsIntoPolyline(List<Point3d> points) {
-    if (points.Count == 0)
-      return new List<Point3d>();
-    if (points.Count == 1)
-      return new List<Point3d>(points);
-
-    // Phase 1: Remove duplicate points
-    const double tolerance = 1e-6;
-    var uniquePoints = new List<Point3d>();
-
-    foreach (var point in points) {
-      bool isDuplicate = false;
-      foreach (var existing in uniquePoints) {
-        if (point.DistanceTo(existing) < tolerance) {
-          isDuplicate = true;
-          break;
-        }
-      }
-      if (!isDuplicate) {
-        uniquePoints.Add(point);
-      }
-    }
-
-    if (uniquePoints.Count == 0)
-      return new List<Point3d>();
-    if (uniquePoints.Count == 1)
-      return new List<Point3d>(uniquePoints);
-
-    // Phase 2: Build KD-tree for fast neighbor queries
-    var kdTree = new KdTree.KdTree<double, int>(3, new KdTree.Math.DoubleMath());
-    for (int i = 0; i < uniquePoints.Count; i++) {
-      var pt = uniquePoints[i];
-      kdTree.Add(new double[] { pt.X, pt.Y, pt.Z }, i);
-    }
-
-    // Phase 3: Find endpoint using direction clustering
-    int startIdx = FindPolylineEndpointWithClustering(uniquePoints, kdTree);
-
-    // Phase 4: Greedy nearest-neighbor sorting using KD-tree
-    var sorted = new List<Point3d>();
-    var remaining = new HashSet<int>(Enumerable.Range(0, uniquePoints.Count));
-
-    sorted.Add(uniquePoints[startIdx]);
-    remaining.Remove(startIdx);
-
-    while (remaining.Count > 0) {
-      Point3d current = sorted[sorted.Count - 1];
-
-      // Query KD-tree for K nearest neighbors
-      var nearest = kdTree.GetNearestNeighbours(new double[] { current.X, current.Y, current.Z },
-                                                Math.Min(10, uniquePoints.Count));
-
-      // Find closest unvisited neighbor
-      int nearestIdx = -1;
-      double minDist = double.MaxValue;
-
-      foreach (var neighbor in nearest) {
-        int idx = neighbor.Value;
-        if (remaining.Contains(idx)) {
-          double dist = current.DistanceTo(uniquePoints[idx]);
-          if (dist < minDist) {
-            minDist = dist;
-            nearestIdx = idx;
-          }
-        }
-      }
-
-      if (nearestIdx >= 0) {
-        sorted.Add(uniquePoints[nearestIdx]);
-        remaining.Remove(nearestIdx);
-      } else {
-        break;
-      }
-    }
-
-    return sorted;
-  }
-
-  /// <summary>
-  /// Finds an endpoint using direction clustering.
-  /// Points where all neighbors point in the same direction are endpoints.
-  /// </summary>
-  private static int FindPolylineEndpointWithClustering(List<Point3d> points,
-                                                        KdTree.KdTree<double, int> kdTree) {
-    if (points.Count <= 2)
-      return 0;
-
-    int bestEndpointIdx = 0;
-    double bestScore = double.MaxValue;
-    int K = Math.Min(8, points.Count - 1);  // Changed from const to var
-
-    for (int i = 0; i < points.Count; i++) {
-      Point3d current = points[i];
-
-      // Get K nearest neighbors
-      var nearest = kdTree.GetNearestNeighbours(new double[] { current.X, current.Y, current.Z },
-                                                K + 1  // +1 because it includes the point itself
-      );
-
-      // Extract neighbor directions (skip self)
-      var directions = new List<Vector3d>();
-      var distances = new List<double>();
-
-      foreach (var neighbor in nearest) {
-        int idx = neighbor.Value;
-        if (idx == i)
-          continue;
-
-        Point3d neighborPt = points[idx];
-        Vector3d dir = neighborPt - current;
-        double dist = dir.Length;
-
-        if (dist > 1e-10) {
-          dir.Unitize();
-          directions.Add(dir);
-          distances.Add(dist);
-        }
-      }
-
-      if (directions.Count == 0) {
-        continue;  // Skip isolated points
-      }
-
-      if (directions.Count == 1) {
-        // Only 1 neighbor - perfect endpoint
-        return i;
-      }
-
-      // Cluster directions by angular similarity
-      var clusters = ClusterDirections(directions, angleThresholdDeg: 45.0);
-
-      double score;
-
-      if (clusters.Count == 1) {
-        // All neighbors point same direction - ENDPOINT!
-        score = 0.0;
-      } else if (clusters.Count == 2) {
-        // Two clusters - check if opposite
-        Vector3d centroid1 = CalculateDirectionCentroid(clusters[0]);
-        Vector3d centroid2 = CalculateDirectionCentroid(clusters[1]);
-
-        double dotProduct = centroid1 * centroid2;
-        dotProduct = Math.Max(-1.0, Math.Min(1.0, dotProduct));
-        double angle = Math.Acos(dotProduct) * 180.0 / Math.PI;
-
-        if (angle >= 160.0 && angle <= 180.0) {
-          // Opposite directions - middle point
-          score = 180.0;
-        } else {
-          // Non-opposite - corner or endpoint
-          score = 90.0;
-        }
-      } else {
-        // 3+ clusters - irregular geometry, avoid as start
-        score = 200.0;
-      }
-
-      // Additional check: distance variance
-      if (distances.Count >= 2) {
-        double meanDist = distances.Average();
-        double variance = distances.Select(d => Math.Pow(d - meanDist, 2)).Average();
-        double stdDev = Math.Sqrt(variance);
-        double varianceScore = stdDev / (meanDist + 1e-10);
-
-        if (varianceScore > 1.5) {
-          // High variance = unbalanced = endpoint indicator
-          score = Math.Min(score, 30.0);
-        }
-      }
-
-      if (score < bestScore) {
-        bestScore = score;
-        bestEndpointIdx = i;
-      }
-
-      // Early exit for perfect endpoint
-      if (score == 0.0) {
-        return bestEndpointIdx;
-      }
-    }
-
-    return bestEndpointIdx;
-  }
-
-  /// <summary>
-  /// Clusters direction vectors by angular similarity.
-  /// </summary>
-  private static List<List<Vector3d>> ClusterDirections(List<Vector3d> directions,
-                                                        double angleThresholdDeg) {
-    var clusters = new List<List<Vector3d>>();
-    double angleThresholdRad = angleThresholdDeg * Math.PI / 180.0;
-
-    foreach (var dir in directions) {
-      bool addedToCluster = false;
-
-      foreach (var cluster in clusters) {
-        Vector3d centroid = CalculateDirectionCentroid(cluster);
-        double dotProduct = dir * centroid;
-        dotProduct = Math.Max(-1.0, Math.Min(1.0, dotProduct));
-        double angle = Math.Acos(dotProduct);
-
-        if (angle < angleThresholdRad) {
-          cluster.Add(dir);
-          addedToCluster = true;
-          break;
-        }
-      }
-
-      if (!addedToCluster) {
-        clusters.Add(new List<Vector3d> { dir });
-      }
-    }
-
-    return clusters;
-  }
-
-  /// <summary>
-  /// Calculates the centroid (average direction) of a cluster of direction vectors.
-  /// </summary>
-  private static Vector3d CalculateDirectionCentroid(List<Vector3d> directions) {
-    if (directions.Count == 0)
-      return new Vector3d(1, 0, 0);
-
-    Vector3d sum = new Vector3d(0, 0, 0);
-    foreach (var dir in directions) {
-      sum += dir;
-    }
-
-    double length = sum.Length;
-    if (length > 1e-10) {
-      sum.Unitize();
-    } else {
-      sum = new Vector3d(1, 0, 0);
-    }
-
-    return sum;
+    return isolines;
   }
 }
 }  // namespace igMesh.Native

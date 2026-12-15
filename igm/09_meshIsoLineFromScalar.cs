@@ -40,8 +40,12 @@ public class IGM_isoline_scalar : GH_Component {
   /// Registers all the output parameters for this component.
   /// </summary>
   protected override void RegisterOutputParams(GH_Component.GH_OutputParamManager pManager) {
-    pManager.AddPointParameter(
-        "Isoline Point", "P", "Extracted points on isolines.", GH_ParamAccess.tree);
+    pManager.AddPointParameter("Isoline Point",
+                               "P",
+                               "Isoline points, one branch {t index; polyline index} per " +
+                                   "connected piece, ordered along the curve. Closed isolines " +
+                                   "repeat their first point at the end.",
+                               GH_ParamAccess.tree);
   }
 
   /// <summary>
@@ -67,6 +71,13 @@ public class IGM_isoline_scalar : GH_Component {
       return;
     }
 
+    if (mesh_scalar.Count != mesh.Vertices.Count) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
+                        $"Got {mesh_scalar.Count} scalar values for {mesh.Vertices.Count} mesh " +
+                            "vertices; each vertex needs exactly one value.");
+      return;
+    }
+
     foreach (var t in iso_t) {
       if (t < 0 || t > 1)
         AddRuntimeMessage(GH_RuntimeMessageLevel.Warning,
@@ -74,13 +85,26 @@ public class IGM_isoline_scalar : GH_Component {
     }
 
     // call the GeoSharPlusNET function to extract isolines
-    var isoPts = MeshUtils.GetIsolineFromScalar(ref mesh, ref mesh_scalar, ref iso_t);
+    var isolines = MeshUtils.GetIsolineFromScalar(ref mesh, ref mesh_scalar, ref iso_t);
+    if (isolines.Count != iso_t.Count) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
+                        "Isoline extraction failed (check for non-finite scalar values or " +
+                            "invalid faces).");
+      return;
+    }
 
-    // construct the index & pt tree from the isoline points
+    // One branch per connected piece of each isoline: {t index; polyline index}.
     Grasshopper.DataTree<Point3d> ptTree = new Grasshopper.DataTree<Point3d>();
-    for (int i = 0; i < isoPts.Count; i++) {
-      var path = new Grasshopper.Kernel.Data.GH_Path(i);
-      ptTree.AddRange(isoPts[i], path);
+    for (int i = 0; i < isolines.Count; i++) {
+      if (isolines[i].Count == 0) {
+        ptTree.EnsurePath(i, 0);
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Warning,
+                          $"No isoline at t = {iso_t[i]}; the scalar field never crosses it.");
+        continue;
+      }
+      for (int j = 0; j < isolines[i].Count; j++) {
+        ptTree.AddRange(isolines[i][j], new Grasshopper.Kernel.Data.GH_Path(i, j));
+      }
     }
 
     // assign to the output

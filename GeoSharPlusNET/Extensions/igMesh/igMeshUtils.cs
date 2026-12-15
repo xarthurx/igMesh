@@ -127,23 +127,15 @@ public static class igMeshUtils {
   /// <summary>
   /// Extracts isolines from a scalar field at specified iso-values.
   /// </summary>
-  public static Point3d[]? ExtractIsolines(Mesh mesh, double[] scalarField, double[] isoValues) {
-    byte[] meshBuffer = Wrapper.ToMeshBuffer(mesh);
-    byte[] scalarBuffer = Serializer.Serialize(scalarField);
-    byte[] isoBuffer = Serializer.Serialize(isoValues);
-
-    if (!igMeshBridge.IGM_extract_isoline_from_scalar(meshBuffer,
-                                                      meshBuffer.Length,
-                                                      scalarBuffer,
-                                                      scalarBuffer.Length,
-                                                      isoBuffer,
-                                                      isoBuffer.Length,
-                                                      out IntPtr outPtr,
-                                                      out int outSize))
-      return null;
-
-    byte[] resultBuffer = MarshalHelper.CopyAndFree(outPtr, outSize);
-    return Wrapper.FromPointArrayBuffer(resultBuffer);
+  /// <returns>For each iso value, the polylines of that level set, each ordered along the curve
+  /// (closed polylines repeat their first point); null if the extraction fails.</returns>
+  public static List<List<List<Point3d>>>? ExtractIsolines(Mesh mesh,
+                                                           double[] scalarField,
+                                                           double[] isoValues) {
+    var scalars = new List<double>(scalarField);
+    var levels = new List<double>(isoValues);
+    var isolines = MeshUtils.GetIsolineFromScalar(ref mesh, ref scalars, ref levels);
+    return isolines.Count == isoValues.Length ? isolines : null;
   }
 
 #endregion

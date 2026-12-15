@@ -1,8 +1,11 @@
 #include "GeoSharPlusCPP/Extensions/igMesh/BridgeAPI.h"
 
 #include <algorithm>
+#include <array>
+#include <cstdint>
 #include <iostream>
 #include <memory>
+#include <numeric>
 #include <ranges>
 #include <unordered_map>
 
@@ -32,7 +35,6 @@
 #include <igl/principal_curvature.h>
 #include <igl/quad_planarity.h>
 #include <igl/random_points_on_mesh.h>
-#include <igl/read_triangle_mesh.h>
 #include <igl/signed_distance.h>
 #include <igl/triangle_triangle_adjacency.h>
 #include <igl/vertex_triangle_adjacency.h>
@@ -43,6 +45,7 @@
 #include "GSP_FB/cpp/pointArray_generated.h"
 #include "GSP_FB/cpp/point_generated.h"
 #include "GeoSharPlusCPP/Core/MathTypes.h"
+#include "GeoSharPlusCPP/Extensions/igMesh/MeshFileReader.h"
 #include "GeoSharPlusCPP/Serialization/Serializer.h"
 
 namespace GS = GeoSharPlusCPP::Serialization;
@@ -80,11 +83,200 @@ namespace {
   return triMesh;
 }
 
+// Checks harmonic-field constraints before they reach libigl. min_quad_with_fixed only
+// assert()s these conditions, so in Release builds a duplicated, negative or too-large index
+// corrupts the heap or reads out of bounds instead of failing.
+[[nodiscard]] bool validScalarConstraints(const std::vector<int>& indices,
+                                          const std::vector<double>& values,
+                                          Eigen::Index nV) {
+  if (indices.empty() || indices.size() != values.size()) {
+    return false;
+  }
+  std::vector<char> constrained(static_cast<size_t>(nV), 0);
+  for (size_t i = 0; i < indices.size(); ++i) {
+    const int idx = indices[i];
+    if (idx < 0 || idx >= nV || constrained[idx] || !std::isfinite(values[i])) {
+      return false;
+    }
+    constrained[idx] = 1;
+  }
+  return true;
+}
+
+// Whether every vertex is linked through faces to a constrained vertex. A vertex that is not
+// (a disconnected piece without constraints, or a vertex no face uses) makes the Laplace system
+// singular, and igl::harmonic then leaves its output uninitialized.
+[[nodiscard]] bool everyVertexReachesConstraint(const Eigen::MatrixXi& F,
+                                                Eigen::Index nV,
+                                                const std::vector<int>& constrainedIndices) {
+  std::vector<int> parent(static_cast<size_t>(nV));
+  std::iota(parent.begin(), parent.end(), 0);
+  auto root = [&parent](int v) {
+    while (parent[v] != v) {
+      parent[v] = parent[parent[v]];
+      v = parent[v];
+    }
+    return v;
+  };
+  for (Eigen::Index f = 0; f < F.rows(); ++f) {
+    for (Eigen::Index c = 0; c < F.cols(); ++c) {
+      const int a = F(f, c);
+      const int b = F(f, (c + 1) % F.cols());
+      if (a < 0 || a >= nV || b < 0 || b >= nV) {
+        return false;
+      }
+      parent[root(a)] = root(b);
+    }
+  }
+  std::vector<char> rootHasConstraint(static_cast<size_t>(nV), 0);
+  for (const int v : constrainedIndices) {
+    rootHasConstraint[root(v)] = 1;
+  }
+  for (int v = 0; v < nV; ++v) {
+    if (!rootHasConstraint[root(v)]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// One connected piece of a level set. Closed loops repeat their first point at the end.
+struct IsolinePolyline {
+  int isoIndex = 0;
+  std::vector<GeoSharPlusCPP::Vector3d> points;
+};
+
+// Traces the level set {S == iso} of a per-vertex field on a triangle mesh. Each crossed
+// triangle contributes one segment joining its two crossed edges, and segments that share a
+// mesh edge are chained, so polylines follow the mesh topology rather than point proximity.
+// Vertices with S == iso count as above the level, which makes every triangle crossed by
+// exactly zero or two of its edges.
+void traceIsoline(const GeoSharPlusCPP::MatrixX3d& V,
+                  const Eigen::MatrixXi& F,
+                  const Eigen::VectorXd& S,
+                  double iso,
+                  int isoIndex,
+                  double mergeTol,
+                  std::vector<IsolinePolyline>& out) {
+  // One crossing node per mesh edge whose endpoints lie on different sides of the level.
+  std::unordered_map<std::uint64_t, int> nodeOfEdge;
+  std::vector<Eigen::Vector3d> nodePos;
+  auto crossingNode = [&](int a, int b) {
+    if (a > b) {
+      std::swap(a, b);
+    }
+    const auto key = (static_cast<std::uint64_t>(a) << 32) | static_cast<std::uint32_t>(b);
+    const auto [it, isNew] = nodeOfEdge.try_emplace(key, static_cast<int>(nodePos.size()));
+    if (isNew) {
+      const int lo = S(a) < iso ? a : b;  // the endpoint below the level
+      const int hi = lo == a ? b : a;
+      const double t = (iso - S(lo)) / (S(hi) - S(lo));
+      nodePos.emplace_back((V.row(lo) + t * (V.row(hi) - V.row(lo))).transpose());
+    }
+    return it->second;
+  };
+
+  std::vector<std::array<int, 2>> segments;
+  for (Eigen::Index f = 0; f < F.rows(); ++f) {
+    std::array<int, 2> ends{};
+    int crossed = 0;
+    for (int e = 0; e < 3; ++e) {
+      const int a = F(f, e);
+      const int b = F(f, (e + 1) % 3);
+      if ((S(a) >= iso) != (S(b) >= iso)) {
+        if (crossed < 2) {
+          ends[crossed] = crossingNode(a, b);
+        }
+        ++crossed;
+      }
+    }
+    if (crossed == 2 && ends[0] != ends[1]) {
+      segments.push_back(ends);
+    }
+  }
+
+  std::vector<std::vector<int>> incident(nodePos.size());
+  for (size_t s = 0; s < segments.size(); ++s) {
+    incident[segments[s][0]].push_back(static_cast<int>(s));
+    incident[segments[s][1]].push_back(static_cast<int>(s));
+  }
+  std::vector<char> used(segments.size(), 0);
+  auto hasUnusedSegment = [&](int node) {
+    return std::ranges::any_of(incident[node], [&](int s) { return !used[s]; });
+  };
+
+  // Follows unused segments from `start` until stuck or back at `start`.
+  auto walk = [&](int start) {
+    std::vector<int> chain{start};
+    for (int cur = start;;) {
+      int next = -1;
+      for (const int s : incident[cur]) {
+        if (!used[s]) {
+          used[s] = 1;
+          next = segments[s][0] == cur ? segments[s][1] : segments[s][0];
+          break;
+        }
+      }
+      if (next < 0) {
+        break;
+      }
+      chain.push_back(next);
+      cur = next;
+      if (cur == start) {
+        break;
+      }
+    }
+    return chain;
+  };
+
+  auto emit = [&](const std::vector<int>& chain) {
+    const bool closed = chain.size() > 2 && chain.front() == chain.back();
+    IsolinePolyline line;
+    line.isoIndex = isoIndex;
+    const size_t count = closed ? chain.size() - 1 : chain.size();
+    for (size_t i = 0; i < count; ++i) {
+      // Near-coincident points appear where the level passes exactly through a vertex.
+      const Eigen::Vector3d& p = nodePos[chain[i]];
+      if (line.points.empty() || (p - line.points.back()).norm() > mergeTol) {
+        line.points.push_back(p);
+      }
+    }
+    if (closed) {
+      while (line.points.size() > 1 &&
+             (line.points.back() - line.points.front()).norm() <= mergeTol) {
+        line.points.pop_back();
+      }
+      if (line.points.size() < 3) {
+        return;
+      }
+      line.points.push_back(line.points.front());
+    } else if (line.points.size() < 2) {
+      return;
+    }
+    out.push_back(std::move(line));
+  };
+
+  // Open polylines end where the level set leaves the mesh through a boundary edge, i.e. at
+  // nodes with an odd number of segments. Trace those first; what remains are closed loops.
+  for (int node = 0; node < static_cast<int>(nodePos.size()); ++node) {
+    if (incident[node].size() % 2 == 1) {
+      while (hasUnusedSegment(node)) {
+        emit(walk(node));
+      }
+    }
+  }
+  for (size_t s = 0; s < segments.size(); ++s) {
+    if (!used[s]) {
+      emit(walk(segments[s][0]));
+    }
+  }
+}
+
 // C++20: Custom deleter for buffer cleanup
 struct BufferDeleter {
   void operator()(uint8_t* ptr) const noexcept {
     if (ptr) {
-      delete[] ptr;
+      GS::FreeInteropMemory(ptr);
     }
   }
 };
@@ -110,7 +302,7 @@ public:
 
   ~OutputBuffer() {
     if (buffer_) {
-      delete[] buffer_;
+      GS::FreeInteropMemory(buffer_);
     }
   }
 
@@ -138,7 +330,7 @@ GSP_API bool GSP_CALL point3d_roundtrip(const uint8_t* inBuffer,
   // Serialize the point into the allocated buffer
   if (!GS::serializePoint(pt, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -163,7 +355,7 @@ GSP_API bool GSP_CALL point3d_array_roundtrip(const uint8_t* inBuffer,
   // Serialize the point array into the allocated buffer
   if (!GS::serializePointArray(points, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -188,7 +380,7 @@ GSP_API bool GSP_CALL mesh_roundtrip(const uint8_t* inBuffer,
   // Serialize the mesh into the allocated buffer
   if (!GS::serializeMesh(mesh, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -201,16 +393,25 @@ GSP_API bool GSP_CALL mesh_roundtrip(const uint8_t* inBuffer,
 GSP_API bool GSP_CALL IGM_read_triangle_mesh(const char* filename,
                                              uint8_t** outBuffer,
                                              int* outSize) {
+  if (!filename || !outBuffer || !outSize) {
+    return false;
+  }
+  *outBuffer = nullptr;
+  *outSize = 0;
+
+  // Returns a valid n x 3 vertex matrix and triangle (or quad) faces, or false; never throws.
   Eigen::MatrixXd matV;
   Eigen::MatrixXi matF;
-  igl::read_triangle_mesh(filename, matV, matF);
+  if (!GeoSharPlusCPP::igMesh::readMeshFile(filename, matV, matF)) {
+    return false;
+  }
 
-  auto mesh = GeoSharPlusCPP::Mesh(matV, matF);
+  const GeoSharPlusCPP::Mesh mesh(matV, matF);
 
   // Serialize the mesh into the allocated buffer
   if (!GS::serializeMesh(mesh, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -252,7 +453,7 @@ GSP_API bool GSP_CALL IGM_centroid(const uint8_t* inBuffer,
   // Serialize the centroid into the allocated buffer
   if (!GS::serializePoint(cen, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
     return false;
@@ -277,7 +478,7 @@ GSP_API bool GSP_CALL IGM_barycenter(const uint8_t* inBuffer,
 
   if (!GS::serializePointArray(BC, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -306,7 +507,7 @@ GSP_API bool GSP_CALL IGM_vert_normals(const uint8_t* inBuffer,
   // Using PointArray serialization for normals
   if (!GS::serializePointArray(VN, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -335,7 +536,7 @@ GSP_API bool GSP_CALL IGM_face_normals(const uint8_t* inBuffer,
   // Using PointArray serialization for normals
   if (!GS::serializePointArray(FN, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -362,7 +563,7 @@ GSP_API bool GSP_CALL IGM_corner_normals(
   // Using PointArray serialization for normals
   if (!GS::serializePointArray(CN, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
 
@@ -399,7 +600,7 @@ GSP_API bool GSP_CALL IGM_edge_normals(const uint8_t* inBuffer,
   *outSizeA = 0;
   if (!GS::serializePointArray(EN, *outBufferA, *outSizeA)) {
     if (*outBufferA)
-      delete[] *outBufferA;  // Cleanup
+      GS::FreeInteropMemory(*outBufferA);  // Cleanup
     *outBufferA = nullptr;
     *outSizeA = 0;
 
@@ -411,7 +612,7 @@ GSP_API bool GSP_CALL IGM_edge_normals(const uint8_t* inBuffer,
   *outSizeB = 0;
   if (!GS::serializeNumberPairArray(EI, *outBufferB, *outSizeB)) {
     if (*outBufferB)
-      delete[] *outBufferB;  // Cleanup
+      GS::FreeInteropMemory(*outBufferB);  // Cleanup
     *outBufferB = nullptr;
     *outSizeB = 0;
 
@@ -423,7 +624,7 @@ GSP_API bool GSP_CALL IGM_edge_normals(const uint8_t* inBuffer,
   *outSizeC = 0;
   if (!GS::serializeNumberArray(EMAP, *outBufferC, *outSizeC)) {
     if (*outBufferC)
-      delete[] *outBufferC;  // Cleanup
+      GS::FreeInteropMemory(*outBufferC);  // Cleanup
     *outBufferC = nullptr;
     *outSizeC = 0;
 
@@ -451,7 +652,7 @@ GSP_API bool GSP_CALL IGM_vert_vert_adjacency(const uint8_t* inBuffer,
 
   if (!GS::serializeNestedIntArray(VV, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
     return false;
@@ -487,7 +688,7 @@ GSP_API bool GSP_CALL IGM_vert_tri_adjacency(const uint8_t* inBuffer,
   if (!GS::serializeNestedIntArray(VFI, *outBufferVTI, *outSizeVTI)) {
     // Cleanup first buffer on failure
     if (*outBufferVT)
-      delete[] *outBufferVT;
+      GS::FreeInteropMemory(*outBufferVT);
     *outBufferVT = nullptr;
     *outSizeVT = 0;
     return false;
@@ -534,7 +735,7 @@ GSP_API bool GSP_CALL IGM_tri_tri_adjacency(const uint8_t* inBuffer,
   if (!GS::serializeNestedIntArray(TTI_nested, *outBufferTTI, *outSizeTTI)) {
     // Cleanup first buffer on failure
     if (*outBufferTT)
-      delete[] *outBufferTT;
+      GS::FreeInteropMemory(*outBufferTT);
     *outBufferTT = nullptr;
     *outSizeTT = 0;
     return false;
@@ -561,7 +762,7 @@ GSP_API bool GSP_CALL IGM_boundary_loop(const uint8_t* inBuffer,
 
   if (!GS::serializeNestedIntArray(boundaryLoops, *outBuffer, *outSize)) {
     if (*outBuffer)
-      delete[] *outBuffer;  // Cleanup
+      GS::FreeInteropMemory(*outBuffer);  // Cleanup
     *outBuffer = nullptr;
     *outSize = 0;
     return false;
@@ -605,7 +806,7 @@ GSP_API bool GSP_CALL IGM_boundary_facet(const uint8_t* inBuffer,
   if (!GS::serializeNumberArray(J, *outBufferTL, *outSizeTL)) {
     // Cleanup first buffer on failure
     if (*outBufferEL)
-      delete[] *outBufferEL;
+      GS::FreeInteropMemory(*outBufferEL);
     *outBufferEL = nullptr;
     *outSizeEL = 0;
     return false;
@@ -717,7 +918,7 @@ GSP_API bool GSP_CALL IGM_principal_curvature(const uint8_t* inBuffer,
   *outSizePD2 = 0;
   if (!GS::serializePointArray(PD2, *outBufferPD2, *outSizePD2)) {
     if (*outBufferPD1)
-      delete[] *outBufferPD1;
+      GS::FreeInteropMemory(*outBufferPD1);
     *outBufferPD1 = nullptr;
     *outSizePD1 = 0;
     return false;
@@ -728,9 +929,9 @@ GSP_API bool GSP_CALL IGM_principal_curvature(const uint8_t* inBuffer,
   *outSizePV1 = 0;
   if (!GS::serializeNumberArray(PV1, *outBufferPV1, *outSizePV1)) {
     if (*outBufferPD1)
-      delete[] *outBufferPD1;
+      GS::FreeInteropMemory(*outBufferPD1);
     if (*outBufferPD2)
-      delete[] *outBufferPD2;
+      GS::FreeInteropMemory(*outBufferPD2);
     *outBufferPD1 = nullptr;
     *outBufferPD2 = nullptr;
     *outSizePD1 = 0;
@@ -743,11 +944,11 @@ GSP_API bool GSP_CALL IGM_principal_curvature(const uint8_t* inBuffer,
   *outSizePV2 = 0;
   if (!GS::serializeNumberArray(PV2, *outBufferPV2, *outSizePV2)) {
     if (*outBufferPD1)
-      delete[] *outBufferPD1;
+      GS::FreeInteropMemory(*outBufferPD1);
     if (*outBufferPD2)
-      delete[] *outBufferPD2;
+      GS::FreeInteropMemory(*outBufferPD2);
     if (*outBufferPV1)
-      delete[] *outBufferPV1;
+      GS::FreeInteropMemory(*outBufferPV1);
     *outBufferPD1 = nullptr;
     *outBufferPD2 = nullptr;
     *outBufferPV1 = nullptr;
@@ -877,7 +1078,7 @@ GSP_API bool GSP_CALL IGM_signed_distance(const uint8_t* inBufferMesh,
   *outSizeFI = 0;
   if (!GS::serializeNumberArray(I, *outBufferFI, *outSizeFI)) {
     if (*outBufferSD)
-      delete[] *outBufferSD;
+      GS::FreeInteropMemory(*outBufferSD);
     *outBufferSD = nullptr;
     *outSizeSD = 0;
     return false;
@@ -888,9 +1089,9 @@ GSP_API bool GSP_CALL IGM_signed_distance(const uint8_t* inBufferMesh,
   *outSizeCP = 0;
   if (!GS::serializePointArray(C, *outBufferCP, *outSizeCP)) {
     if (*outBufferSD)
-      delete[] *outBufferSD;
+      GS::FreeInteropMemory(*outBufferSD);
     if (*outBufferFI)
-      delete[] *outBufferFI;
+      GS::FreeInteropMemory(*outBufferFI);
     *outBufferSD = nullptr;
     *outBufferFI = nullptr;
     *outSizeSD = 0;
@@ -976,9 +1177,18 @@ GSP_API bool GSP_CALL IGM_laplacian_scalar(const uint8_t* inBufferMesh,
                                            int inSizeValues,
                                            uint8_t** outBuffer,
                                            int* outSize) {
+  if (!outBuffer || !outSize) {
+    return false;
+  }
+  *outBuffer = nullptr;
+  *outSize = 0;
+
   GeoSharPlusCPP::Mesh mesh;
   if (!GS::deserializeMesh(inBufferMesh, inSizeMesh, mesh)) {
     return false;
+  }
+  if (requiresTriangulation(mesh)) {
+    mesh = triangulate(mesh);
   }
 
   std::vector<int> constraintIndices;
@@ -991,31 +1201,32 @@ GSP_API bool GSP_CALL IGM_laplacian_scalar(const uint8_t* inBufferMesh,
     return false;
   }
 
-  if (constraintIndices.size() != constraintValues.size()) {
+  const Eigen::Index nV = mesh.V.rows();
+  if (!validScalarConstraints(constraintIndices, constraintValues, nV)) {
     return false;
   }
 
-  // Convert to Eigen types
-  Eigen::VectorXi b(constraintIndices.size());
-  Eigen::VectorXd bc(constraintValues.size());
-
-  for (size_t i = 0; i < constraintIndices.size(); ++i) {
-    b(i) = constraintIndices[i];
-    bc(i) = constraintValues[i];
+  Eigen::VectorXd Z(nV);
+  if (static_cast<Eigen::Index>(constraintIndices.size()) == nV) {
+    // Every vertex is fixed, so there is nothing to solve (libigl needs at least one unknown).
+    for (size_t i = 0; i < constraintIndices.size(); ++i) {
+      Z(constraintIndices[i]) = constraintValues[i];
+    }
+  } else {
+    if (!everyVertexReachesConstraint(mesh.F, nV, constraintIndices)) {
+      return false;
+    }
+    const Eigen::VectorXi b = Eigen::Map<const Eigen::VectorXi>(
+        constraintIndices.data(), static_cast<Eigen::Index>(constraintIndices.size()));
+    const Eigen::VectorXd bc = Eigen::Map<const Eigen::VectorXd>(
+        constraintValues.data(), static_cast<Eigen::Index>(constraintValues.size()));
+    // igl::harmonic reports a failed solve only through its return value; Z is garbage then.
+    if (!igl::harmonic(mesh.V, mesh.F, b, bc, 1, Z) || Z.size() != nV || !Z.allFinite()) {
+      return false;
+    }
   }
 
-  // Solve harmonic function (Laplacian with constraints)
-  Eigen::VectorXd Z;
-  igl::harmonic(mesh.V, mesh.F, b, bc, 1, Z);
-
-  // Serialize the result
-  *outBuffer = nullptr;
-  *outSize = 0;
-  if (!GS::serializeNumberArray(Z, *outBuffer, *outSize)) {
-    return false;
-  }
-
-  return true;
+  return GS::serializeNumberArray(Z, *outBuffer, *outSize);
 }
 
 GSP_API bool GSP_CALL
@@ -1179,7 +1390,7 @@ GSP_API bool GSP_CALL IGM_random_point_on_mesh(const uint8_t* inBuffer,
   if (!GS::serializeNumberArray(FI, *outBufferFI, *outSizeFI)) {
     // Cleanup on failure
     if (*outBufferPoints)
-      delete[] *outBufferPoints;
+      GS::FreeInteropMemory(*outBufferPoints);
     *outBufferPoints = nullptr;
     *outSizePoints = 0;
     return false;
@@ -1223,7 +1434,7 @@ GSP_API bool GSP_CALL IGM_blue_noise_sampling_on_mesh(const uint8_t* inBuffer,
   if (!GS::serializeNumberArray(FI, *outBufferFI, *outSizeFI)) {
     // Cleanup on failure
     if (*outBufferPoints)
-      delete[] *outBufferPoints;
+      GS::FreeInteropMemory(*outBufferPoints);
     *outBufferPoints = nullptr;
     *outSizePoints = 0;
     return false;
@@ -1251,21 +1462,34 @@ GSP_API bool GSP_CALL IGM_constrained_scalar(const uint8_t* inBufferMesh,
                               outSize);
 }
 
-GSP_API bool GSP_CALL IGM_extract_isoline_from_scalar(const uint8_t* inBufferMesh,
-                                                      int inSizeMesh,
-                                                      const uint8_t* inBufferScalar,
-                                                      int inSizeScalar,
-                                                      const uint8_t* inBufferIsoValues,
-                                                      int inSizeIsoValues,
-                                                      uint8_t** outBuffer,
-                                                      int* outSize) {
+GSP_API bool GSP_CALL IGM_extract_isoline_polylines(const uint8_t* inBufferMesh,
+                                                    int inSizeMesh,
+                                                    const uint8_t* inBufferScalar,
+                                                    int inSizeScalar,
+                                                    const uint8_t* inBufferIsoValues,
+                                                    int inSizeIsoValues,
+                                                    uint8_t** outBufferPoints,
+                                                    int* outSizePoints,
+                                                    uint8_t** outBufferInfo,
+                                                    int* outSizeInfo) {
+  if (!outBufferPoints || !outSizePoints || !outBufferInfo || !outSizeInfo) {
+    return false;
+  }
+  *outBufferPoints = nullptr;
+  *outSizePoints = 0;
+  *outBufferInfo = nullptr;
+  *outSizeInfo = 0;
+
   GeoSharPlusCPP::Mesh mesh;
   if (!GS::deserializeMesh(inBufferMesh, inSizeMesh, mesh)) {
     return false;
   }
+  if (requiresTriangulation(mesh)) {
+    mesh = triangulate(mesh);
+  }
 
-  std::vector<double> scalarData;
-  if (!GS::deserializeNumberArray(inBufferScalar, inSizeScalar, scalarData)) {
+  Eigen::VectorXd S;
+  if (!GS::deserializeNumberArray(inBufferScalar, inSizeScalar, S)) {
     return false;
   }
 
@@ -1274,48 +1498,54 @@ GSP_API bool GSP_CALL IGM_extract_isoline_from_scalar(const uint8_t* inBufferMes
     return false;
   }
 
-  // Convert scalar data to Eigen vector
-  Eigen::VectorXd S = Eigen::Map<Eigen::VectorXd>(scalarData.data(), scalarData.size());
-
-  // For now, we'll return a simplified implementation that just serializes all isolevel points
-  // This would need a proper isoline extraction algorithm like marching triangles
-  // For this implementation, we'll create placeholder points along mesh edges where isolevels occur
-
-  std::vector<GeoSharPlusCPP::Vector3d> allIsolinePoints;
-
-  // Simple edge-based isoline extraction
-  for (double isoValue : isoValues) {
-    for (int f = 0; f < mesh.F.rows(); ++f) {
-      for (int e = 0; e < 3; ++e) {
-        int v1 = mesh.F(f, e);
-        int v2 = mesh.F(f, (e + 1) % 3);
-
-        double s1 = S(v1);
-        double s2 = S(v2);
-
-        // Check if isoline crosses this edge
-        if ((s1 <= isoValue && s2 >= isoValue) || (s1 >= isoValue && s2 <= isoValue)) {
-          // Interpolate position along edge
-          double t = (isoValue - s1) / (s2 - s1);
-          if (t >= 0.0 && t <= 1.0) {
-            Eigen::Vector3d p1 = mesh.V.row(v1);
-            Eigen::Vector3d p2 = mesh.V.row(v2);
-            Eigen::Vector3d isoPoint = p1 + t * (p2 - p1);
-
-            allIsolinePoints.emplace_back(isoPoint.x(), isoPoint.y(), isoPoint.z());
-          }
-        }
-      }
-    }
-  }
-
-  // Serialize all the isoline points
-  *outBuffer = nullptr;
-  *outSize = 0;
-  if (!GS::serializePointArray(allIsolinePoints, *outBuffer, *outSize)) {
+  // One finite value per vertex, and faces that only reference existing vertices.
+  const Eigen::Index nV = mesh.V.rows();
+  if (nV == 0 || S.size() != nV || !S.allFinite() || mesh.F.size() == 0 ||
+      mesh.F.minCoeff() < 0 || mesh.F.maxCoeff() >= nV) {
     return false;
   }
 
+  const double sMin = S.minCoeff();
+  const double sMax = S.maxCoeff();
+  // At exactly the field's minimum or maximum the level set runs through vertices (typically
+  // the constrained boundary); shift such values a hair inwards so they trace as a polyline.
+  const double nudge = 1e-9 * (sMax - sMin);
+  const double mergeTol =
+      1e-8 * (mesh.V.colwise().maxCoeff() - mesh.V.colwise().minCoeff()).norm();
+
+  std::vector<IsolinePolyline> polylines;
+  for (size_t k = 0; k < isoValues.size(); ++k) {
+    double iso = isoValues[k];
+    if (!std::isfinite(iso)) {
+      continue;
+    }
+    if (std::abs(iso - sMin) <= nudge) {
+      iso = sMin + nudge;
+    } else if (std::abs(iso - sMax) <= nudge) {
+      iso = sMax - nudge;
+    }
+    traceIsoline(mesh.V, mesh.F, S, iso, static_cast<int>(k), mergeTol, polylines);
+  }
+
+  // All polyline points back to back; info holds [isoIndex, pointCount] per polyline.
+  std::vector<GeoSharPlusCPP::Vector3d> points;
+  std::vector<int> info;
+  info.reserve(polylines.size() * 2);
+  for (const auto& line : polylines) {
+    info.push_back(line.isoIndex);
+    info.push_back(static_cast<int>(line.points.size()));
+    points.insert(points.end(), line.points.begin(), line.points.end());
+  }
+
+  if (!GS::serializePointArray(points, *outBufferPoints, *outSizePoints)) {
+    return false;
+  }
+  if (!GS::serializeNumberArray(info, *outBufferInfo, *outSizeInfo)) {
+    GS::FreeInteropMemory(*outBufferPoints);
+    *outBufferPoints = nullptr;
+    *outSizePoints = 0;
+    return false;
+  }
   return true;
 }
 

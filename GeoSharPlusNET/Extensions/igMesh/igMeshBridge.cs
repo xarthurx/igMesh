@@ -211,18 +211,23 @@ public static class igMeshBridge {
 #endregion
 
   // For each function, we create 3 functions: Windows, macOS implementations, and the public API
+  // Every native function returns a C++ bool, which is a single byte. Without
+  // [return: MarshalAs(UnmanagedType.I1)], .NET reads a 4-byte Win32 BOOL instead, whose upper
+  // three bytes are undefined, so a native false can arrive as true.
 
 #region Example Round Trip Functions
   // Double Array Round Trip
   [DllImport(Platform.WindowsLib,
              EntryPoint = "double_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   DoubleArrayRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
   [DllImport(Platform.MacLib,
              EntryPoint = "double_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   DoubleArrayRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -238,12 +243,14 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "int_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IntArrayRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
   [DllImport(Platform.MacLib,
              EntryPoint = "int_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IntArrayRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -259,12 +266,14 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "int_pair_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IntPairArrayRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
   [DllImport(Platform.MacLib,
              EntryPoint = "int_pair_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IntPairArrayRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -280,12 +289,14 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "double_pair_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   DoublePairArrayRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
   [DllImport(Platform.MacLib,
              EntryPoint = "double_pair_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   DoublePairArrayRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -301,11 +312,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "point3d_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   Point3dRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "point3d_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   Point3dRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   public static bool
@@ -320,11 +333,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "point3d_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   Point3dArrayRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "point3d_array_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   Point3dArrayRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   public static bool
@@ -338,10 +353,12 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "mesh_roundtrip",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   MeshRoundTripWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(
       Platform.MacLib, EntryPoint = "mesh_roundtrip", CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   MeshRoundTripMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   public static bool
@@ -359,10 +376,12 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_centroid",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   MeshCentroidWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(
       Platform.MacLib, EntryPoint = "IGM_centroid", CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   MeshCentroidMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -378,11 +397,13 @@ public static class igMeshBridge {
              EntryPoint = "IGM_read_triangle_mesh",
              CallingConvention = CallingConvention.Cdecl,
              CharSet = CharSet.Ansi)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool LoadMeshWin(string fileName, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_read_triangle_mesh",
              CallingConvention = CallingConvention.Cdecl,
              CharSet = CharSet.Ansi)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool LoadMeshMac(string fileName, out IntPtr outBuffer, out int outSize);
   public static bool LoadMesh(string fileName, out IntPtr outBuffer, out int outSize) {
     if (Platform.IsWindows)
@@ -395,10 +416,12 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_write_triangle_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool SaveMeshWin(byte[] inBuffer, int inSize, string fileName);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_write_triangle_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool SaveMeshMac(byte[] inBuffer, int inSize, string fileName);
   public static bool SaveMesh(byte[] inBuffer, int inSize, string fileName) {
     if (Platform.IsWindows)
@@ -410,10 +433,12 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_barycenter",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_barycenterWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(
       Platform.MacLib, EntryPoint = "IGM_barycenter", CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_barycenterMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -429,11 +454,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_vert_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_vert_normalsWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_vert_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_vert_normalsMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -449,11 +476,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_face_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_face_normalsWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_face_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_face_normalsMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -469,11 +498,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_corner_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_corner_normalsWin(
       byte[] inBuffer, int inSize, double threshold_deg, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_corner_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_corner_normalsMac(
       byte[] inBuffer, int inSize, double threshold_deg, out IntPtr outBuffer, out int outSize);
 
@@ -489,6 +520,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_edge_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_edge_normalsWin(byte[] inBuffer,
                                                  int inSize,
                                                  int weightingType,
@@ -501,6 +533,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_edge_normals",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_edge_normalsMac(byte[] inBuffer,
                                                  int inSize,
                                                  int weightingType,
@@ -546,11 +579,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_vert_vert_adjacency",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_vert_vert_adjacencyWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_vert_vert_adjacency",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_vert_vert_adjacencyMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -566,6 +601,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_vert_tri_adjacency",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_vert_tri_adjacencyWin(byte[] inBuffer,
                                                        int inSize,
                                                        out IntPtr outBufferVT,
@@ -575,6 +611,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_vert_tri_adjacency",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_vert_tri_adjacencyMac(byte[] inBuffer,
                                                        int inSize,
                                                        out IntPtr outBufferVT,
@@ -600,6 +637,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_tri_tri_adjacency",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_tri_tri_adjacencyWin(byte[] inBuffer,
                                                       int inSize,
                                                       out IntPtr outBufferTT,
@@ -609,6 +647,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_tri_tri_adjacency",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_tri_tri_adjacencyMac(byte[] inBuffer,
                                                       int inSize,
                                                       out IntPtr outBufferTT,
@@ -634,11 +673,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_boundary_loop",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_boundary_loopWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_boundary_loop",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_boundary_loopMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -654,6 +695,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_boundary_facet",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_boundary_facetWin(byte[] inBuffer,
                                                    int inSize,
                                                    out IntPtr outBufferEL,
@@ -663,6 +705,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_boundary_facet",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_boundary_facetMac(byte[] inBuffer,
                                                    int inSize,
                                                    out IntPtr outBufferEL,
@@ -688,6 +731,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_remap_VtoF",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_remap_VtoFWin(byte[] inBufferMesh,
                                                int inSizeMesh,
                                                byte[] inBufferScalar,
@@ -696,6 +740,7 @@ public static class igMeshBridge {
                                                out int outSize);
   [DllImport(
       Platform.MacLib, EntryPoint = "IGM_remap_VtoF", CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_remap_VtoFMac(byte[] inBufferMesh,
                                                int inSizeMesh,
                                                byte[] inBufferScalar,
@@ -721,6 +766,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_remap_FtoV",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_remap_FtoVWin(byte[] inBufferMesh,
                                                int inSizeMesh,
                                                byte[] inBufferScalar,
@@ -729,6 +775,7 @@ public static class igMeshBridge {
                                                out int outSize);
   [DllImport(
       Platform.MacLib, EntryPoint = "IGM_remap_FtoV", CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_remap_FtoVMac(byte[] inBufferMesh,
                                                int inSizeMesh,
                                                byte[] inBufferScalar,
@@ -754,6 +801,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_principal_curvature",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_principal_curvatureWin(byte[] inBuffer,
                                                         int inSize,
                                                         uint radius,
@@ -768,6 +816,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_principal_curvature",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_principal_curvatureMac(byte[] inBuffer,
                                                         int inSize,
                                                         uint radius,
@@ -821,11 +870,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_gaussian_curvature",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_gaussian_curvatureWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_gaussian_curvature",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_gaussian_curvatureMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -841,6 +892,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_fast_winding_number",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_fast_winding_numberWin(byte[] inBufferMesh,
                                                         int inSizeMesh,
                                                         byte[] inBufferPoints,
@@ -850,6 +902,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_fast_winding_number",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_fast_winding_numberMac(byte[] inBufferMesh,
                                                         int inSizeMesh,
                                                         byte[] inBufferPoints,
@@ -875,6 +928,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_signed_distance",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_signed_distanceWin(byte[] inBufferMesh,
                                                     int inSizeMesh,
                                                     byte[] inBufferPoints,
@@ -889,6 +943,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_signed_distance",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_signed_distanceMac(byte[] inBufferMesh,
                                                     int inSizeMesh,
                                                     byte[] inBufferPoints,
@@ -942,11 +997,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_quad_planarity",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_quad_planarityWin(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_quad_planarity",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_quad_planarityMac(byte[] inBuffer, int inSize, out IntPtr outBuffer, out int outSize);
 
@@ -962,6 +1019,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_planarize_quad_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_planarize_quad_meshWin(byte[] inBuffer,
                                                         int inSize,
                                                         int maxIter,
@@ -971,6 +1029,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_planarize_quad_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_planarize_quad_meshMac(byte[] inBuffer,
                                                         int inSize,
                                                         int maxIter,
@@ -996,6 +1055,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_laplacian_scalar",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_laplacian_scalarWin(byte[] inBufferMesh,
                                                      int inSizeMesh,
                                                      byte[] inBufferIndices,
@@ -1007,6 +1067,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_laplacian_scalar",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_laplacian_scalarMac(byte[] inBufferMesh,
                                                      int inSizeMesh,
                                                      byte[] inBufferIndices,
@@ -1048,11 +1109,13 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_param_harmonic",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_param_harmonicWin(byte[] inBuffer, int inSize, int k, out IntPtr outBuffer, out int outSize);
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_param_harmonic",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool
   IGM_param_harmonicMac(byte[] inBuffer, int inSize, int k, out IntPtr outBuffer, out int outSize);
 
@@ -1068,6 +1131,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_heat_geodesic_precompute",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_heat_geodesic_precomputeWin(byte[] inBuffer,
                                                              int inSize,
                                                              out IntPtr outBuffer,
@@ -1075,6 +1139,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_heat_geodesic_precompute",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_heat_geodesic_precomputeMac(byte[] inBuffer,
                                                              int inSize,
                                                              out IntPtr outBuffer,
@@ -1092,6 +1157,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_heat_geodesic_solve",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_heat_geodesic_solveWin(byte[] inBuffer,
                                                         int inSize,
                                                         byte[] inBufferSources,
@@ -1101,6 +1167,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_heat_geodesic_solve",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_heat_geodesic_solveMac(byte[] inBuffer,
                                                         int inSize,
                                                         byte[] inBufferSources,
@@ -1126,6 +1193,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_random_point_on_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_random_point_on_meshWin(byte[] inBuffer,
                                                          int inSize,
                                                          int N,
@@ -1136,6 +1204,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_random_point_on_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_random_point_on_meshMac(byte[] inBuffer,
                                                          int inSize,
                                                          int N,
@@ -1163,6 +1232,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_blue_noise_sampling_on_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_blue_noise_sampling_on_meshWin(byte[] inBuffer,
                                                                 int inSize,
                                                                 int N,
@@ -1173,6 +1243,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_blue_noise_sampling_on_mesh",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_blue_noise_sampling_on_meshMac(byte[] inBuffer,
                                                                 int inSize,
                                                                 int N,
@@ -1201,6 +1272,7 @@ public static class igMeshBridge {
   [DllImport(Platform.WindowsLib,
              EntryPoint = "IGM_constrained_scalar",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_constrained_scalarWin(byte[] inBufferMesh,
                                                        int inSizeMesh,
                                                        byte[] inBufferIndices,
@@ -1212,6 +1284,7 @@ public static class igMeshBridge {
   [DllImport(Platform.MacLib,
              EntryPoint = "IGM_constrained_scalar",
              CallingConvention = CallingConvention.Cdecl)]
+  [return: MarshalAs(UnmanagedType.I1)]
   private static extern bool IGM_constrained_scalarMac(byte[] inBufferMesh,
                                                        int inSizeMesh,
                                                        byte[] inBufferIndices,
@@ -1249,56 +1322,69 @@ public static class igMeshBridge {
                                        out outSize);
   }
 
-  // Extract Isoline from Scalar
+  // Extract isolines as polylines: points of all polylines back to back, plus an int array of
+  // [isoIndex, pointCount] per polyline.
   [DllImport(Platform.WindowsLib,
-             EntryPoint = "IGM_extract_isoline_from_scalar",
+             EntryPoint = "IGM_extract_isoline_polylines",
              CallingConvention = CallingConvention.Cdecl)]
-  private static extern bool IGM_extract_isoline_from_scalarWin(byte[] inBufferMesh,
-                                                                int inSizeMesh,
-                                                                byte[] inBufferScalar,
-                                                                int inSizeScalar,
-                                                                byte[] inBufferIsoValues,
-                                                                int inSizeIsoValues,
-                                                                out IntPtr outBuffer,
-                                                                out int outSize);
+  [return: MarshalAs(UnmanagedType.I1)]
+  private static extern bool IGM_extract_isoline_polylinesWin(byte[] inBufferMesh,
+                                                              int inSizeMesh,
+                                                              byte[] inBufferScalar,
+                                                              int inSizeScalar,
+                                                              byte[] inBufferIsoValues,
+                                                              int inSizeIsoValues,
+                                                              out IntPtr outBufferPoints,
+                                                              out int outSizePoints,
+                                                              out IntPtr outBufferInfo,
+                                                              out int outSizeInfo);
   [DllImport(Platform.MacLib,
-             EntryPoint = "IGM_extract_isoline_from_scalar",
+             EntryPoint = "IGM_extract_isoline_polylines",
              CallingConvention = CallingConvention.Cdecl)]
-  private static extern bool IGM_extract_isoline_from_scalarMac(byte[] inBufferMesh,
-                                                                int inSizeMesh,
-                                                                byte[] inBufferScalar,
-                                                                int inSizeScalar,
-                                                                byte[] inBufferIsoValues,
-                                                                int inSizeIsoValues,
-                                                                out IntPtr outBuffer,
-                                                                out int outSize);
+  [return: MarshalAs(UnmanagedType.I1)]
+  private static extern bool IGM_extract_isoline_polylinesMac(byte[] inBufferMesh,
+                                                              int inSizeMesh,
+                                                              byte[] inBufferScalar,
+                                                              int inSizeScalar,
+                                                              byte[] inBufferIsoValues,
+                                                              int inSizeIsoValues,
+                                                              out IntPtr outBufferPoints,
+                                                              out int outSizePoints,
+                                                              out IntPtr outBufferInfo,
+                                                              out int outSizeInfo);
 
-  public static bool IGM_extract_isoline_from_scalar(byte[] inBufferMesh,
-                                                     int inSizeMesh,
-                                                     byte[] inBufferScalar,
-                                                     int inSizeScalar,
-                                                     byte[] inBufferIsoValues,
-                                                     int inSizeIsoValues,
-                                                     out IntPtr outBuffer,
-                                                     out int outSize) {
+  public static bool IGM_extract_isoline_polylines(byte[] inBufferMesh,
+                                                   int inSizeMesh,
+                                                   byte[] inBufferScalar,
+                                                   int inSizeScalar,
+                                                   byte[] inBufferIsoValues,
+                                                   int inSizeIsoValues,
+                                                   out IntPtr outBufferPoints,
+                                                   out int outSizePoints,
+                                                   out IntPtr outBufferInfo,
+                                                   out int outSizeInfo) {
     if (Platform.IsWindows)
-      return IGM_extract_isoline_from_scalarWin(inBufferMesh,
-                                                inSizeMesh,
-                                                inBufferScalar,
-                                                inSizeScalar,
-                                                inBufferIsoValues,
-                                                inSizeIsoValues,
-                                                out outBuffer,
-                                                out outSize);
+      return IGM_extract_isoline_polylinesWin(inBufferMesh,
+                                              inSizeMesh,
+                                              inBufferScalar,
+                                              inSizeScalar,
+                                              inBufferIsoValues,
+                                              inSizeIsoValues,
+                                              out outBufferPoints,
+                                              out outSizePoints,
+                                              out outBufferInfo,
+                                              out outSizeInfo);
     else
-      return IGM_extract_isoline_from_scalarMac(inBufferMesh,
-                                                inSizeMesh,
-                                                inBufferScalar,
-                                                inSizeScalar,
-                                                inBufferIsoValues,
-                                                inSizeIsoValues,
-                                                out outBuffer,
-                                                out outSize);
+      return IGM_extract_isoline_polylinesMac(inBufferMesh,
+                                              inSizeMesh,
+                                              inBufferScalar,
+                                              inSizeScalar,
+                                              inBufferIsoValues,
+                                              inSizeIsoValues,
+                                              out outBufferPoints,
+                                              out outSizePoints,
+                                              out outBufferInfo,
+                                              out outSizeInfo);
   }
 
 #endregion

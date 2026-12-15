@@ -5,6 +5,10 @@
 #include "GeoSharPlusCPP/Core/Geometry.h"
 
 namespace GeoSharPlusCPP::Serialization {
+// Frees a buffer produced by the serializers below. Only for error paths before the buffer
+// is handed to C#; once returned, C# frees it with Marshal.FreeCoTaskMem.
+void FreeInteropMemory(void* ptr);
+
 // ! Basic Type
 // Unified number array serialization (handles both double and int)
 template <typename NumberContainer>

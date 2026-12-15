@@ -33,9 +33,16 @@ public class IGM_read_triangle_mesh : GH_Component {
       return;
     }
 
-    var success = MeshUtils.LoadMesh(fName, out Mesh mesh);
+    if (!System.IO.File.Exists(fName)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Error, $"File not found: {fName}");
+      return;
+    }
 
-    if (!mesh.IsValid || !success) {
+    var success = MeshUtils.LoadMesh(fName, out Mesh mesh);
+    if (!success || !mesh.IsValid) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
+                        $"Could not read a valid triangle mesh from {fName}. Supported formats: " +
+                            "obj, off, stl, wrl, ply, mesh.");
       return;
     }
     // output
