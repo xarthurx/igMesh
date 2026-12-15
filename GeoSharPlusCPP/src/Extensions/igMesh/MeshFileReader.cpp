@@ -9,6 +9,8 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <locale>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -46,13 +48,31 @@ bool readFileBytes(const char* filename, std::string& data) {
   return size == 0 || static_cast<bool>(file.read(data.data(), size));
 }
 
+// Converts a whole token, independent of the process locale. Uses std::from_chars where the
+// standard library implements it for floating point, and otherwise (older libc++, as on some
+// macOS toolchains) a stream in the classic locale. Defining GEOSHARPLUS_STREAM_NUMBER_PARSING
+// selects the stream path anywhere, so that it can be tested.
 bool parseNumber(std::string_view token, double& value) {
   if (!token.empty() && token.front() == '+') {
     token.remove_prefix(1);
   }
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L && \
+    !defined(GEOSHARPLUS_STREAM_NUMBER_PARSING)
   const char* end = token.data() + token.size();
   const auto [ptr, ec] = std::from_chars(token.data(), end, value);
   return ec == std::errc() && ptr == end;
+#else
+  thread_local std::istringstream stream = [] {
+    std::istringstream s;
+    s.imbue(std::locale::classic());
+    return s;
+  }();
+  stream.clear();
+  stream.str(std::string(token));
+  stream >> value;
+  return !token.empty() && !stream.fail() &&
+         stream.peek() == std::istringstream::traits_type::eof();
+#endif
 }
 
 bool parseNumber(std::string_view token, int& value) {
@@ -64,17 +84,20 @@ bool parseNumber(std::string_view token, int& value) {
   return ec == std::errc() && ptr == end;
 }
 
-// Whitespace-separated tokens. Options: commas separate tokens too, '[' ']' '{' '}' are tokens
-// of their own, and '#' starts a comment that runs to the end of the line.
+// How Tokens splits text: commas separate tokens too, '[' ']' '{' '}' are tokens of their own,
+// and '#' starts a comment that runs to the end of the line. (Declared outside Tokens because
+// clang and GCC reject a nested type's member initializers in a default argument of the class.)
+struct TokenRules {
+  bool commas = false;
+  bool brackets = false;
+  bool comments = false;
+};
+
+// Whitespace-separated tokens, split according to TokenRules.
 class Tokens {
 public:
-  struct Options {
-    bool commas = false;
-    bool brackets = false;
-    bool comments = false;
-  };
-
-  explicit Tokens(std::string_view text, Options options = {}) : text_(text), options_(options) {}
+  explicit Tokens(std::string_view text, TokenRules rules = TokenRules())
+      : text_(text), rules_(rules) {}
 
   bool next(std::string_view& token) {
     skipSeparators();
@@ -120,13 +143,13 @@ public:
 
 private:
   bool isSeparator(char c) const {
-    return std::isspace(static_cast<unsigned char>(c)) || (options_.commas && c == ',');
+    return std::isspace(static_cast<unsigned char>(c)) || (rules_.commas && c == ',');
   }
   bool isBracket(char c) const {
-    return options_.brackets && (c == '[' || c == ']' || c == '{' || c == '}');
+    return rules_.brackets && (c == '[' || c == ']' || c == '{' || c == '}');
   }
   bool isComment(char c) const {
-    return options_.comments && c == '#';
+    return rules_.comments && c == '#';
   }
   void skipSeparators() {
     while (pos_ < text_.size()) {
@@ -143,7 +166,7 @@ private:
   }
 
   std::string_view text_;
-  Options options_;
+  TokenRules rules_;
   size_t pos_ = 0;
 };
 
