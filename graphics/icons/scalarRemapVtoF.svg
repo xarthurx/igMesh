@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Remap Vertices to Faces</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-    <circle cx="4.75" cy="12" r="2.85" fill="#92CBE2" stroke-width="1.25" />
-    <path d="M18.5 6 22.25 17.5 14.5 17.5Z" fill="#FF8A36" />
-    <path d="M8 10.6H10.5V7.7L15 12 10.5 16.3V13.4H8Z" fill="#388EB8" stroke-width=".8" />
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.8" cy="5.4" r="1.95" fill="#79BFE5" stroke="#142F41" stroke-width="1.15" />
+    <circle cx="3.7" cy="18.7" r="1.95" fill="#79BFE5" stroke="#142F41" stroke-width="1.15" />
+    <circle cx="9.2" cy="18.7" r="1.95" fill="#79BFE5" stroke="#142F41" stroke-width="1.15" />
+    <path d="M6 10.5H10V8L15 12L10 16V13.5H6Z" fill="#FFCE55" stroke="#142F41" stroke-width="1" />
+    <path d="M14.4 19H22.25L18.35 5.2Z" fill="#FF782F" stroke="#142F41" stroke-width="1.2" />
   </g>
 </svg>

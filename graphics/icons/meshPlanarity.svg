@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Quad Mesh Planarity</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2.25 15.5 7.5 4 20 11.5 15.5 21Z" />
-    <path d="M2.25 15.5 20 11.5 15.5 21Z" fill="#92CBE2" stroke-width="1.05" />
-    <path d="M7.5 4 15.5 21" stroke-width="1.1" />
-    <path d="M20 4V11.5" stroke="#FF8A36" stroke-width="2.45" />
-    <circle cx="20" cy="4" r="1.9" fill="#F4FAFC" stroke-width="1.15" />
-    <circle cx="20" cy="11.5" r="2.1" fill="#FF8A36" stroke-width="1.15" />
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 14L9.5 9L18.5 13L10.5 19Z" fill="#E0F0FA" stroke="#142F41" stroke-width="1.5" />
+    <path d="M2 14L9.5 9L17 5L10.5 19Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.5" />
+    <path d="M9.5 9L10.5 19" stroke="#142F41" stroke-width="1" />
+    <path d="M20.5 5V13M19.2 5H21.8M19.2 13H21.8" fill="none" stroke="#FF782F" stroke-width="2" />
+    <circle cx="17" cy="5" r="1.7" fill="#FF782F" stroke="#142F41" stroke-width="0.9" />
   </g>
 </svg>

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Barycenter</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2 20 12 3 22 20Z" />
-    <path d="M2 20 17 11.5M12 3V20M22 20 7 11.5" fill="none" stroke="#388EB8" stroke-width="1.2" />
-    <circle cx="12" cy="14.333" r="2.75" fill="#FF8A36" stroke-width="1.2" />
+  <g stroke="#142F41" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 20H21L12 3.5Z" fill="#E0F0FA" />
+    <path d="M3 20L16.5 11.75M21 20L7.5 11.75M12 3.5V20" fill="none" stroke="#2978B7" stroke-width="1.2" />
+    <circle cx="12" cy="14.5" r="2.4" fill="#FF782F" stroke-width="1.2" />
   </g>
 </svg>

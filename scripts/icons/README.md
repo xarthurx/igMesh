@@ -7,9 +7,10 @@ It leaves both `pluginIcon.png` files and the original Illustrator file unchange
 ## Design rules
 
 - Use a transparent 24 × 24 canvas. Keep the outer pixel on all four sides clear.
-- Use rounded joins, 1.4 px outlines and 1 px interior lines. Make important marks at least 2 px wide.
-- Use dark outlines (`#153843`) and light blue faces (`#DCECF2`, `#92CBE2`).
-- Mark the selected geometry or result in orange (`#FF8A36`). Use blue for direction and contrast.
+- Use rounded joins, 1.5 px outlines and 1 px interior lines. Make important marks at least 2 px wide.
+- Use dark outlines (`#142F41`) and light blue faces (`#E0F0FA`, `#79BFE5`).
+- Use orange (`#FF782F`) for selected geometry and blue (`#4AA9D9`) for normals.
+- Use warm and cool bands for scalar fields. Use distinct curves for isolines.
 - Keep the axis colors for the plane display. Distinguish related functions by shape and direction.
 - Use paths and simple shapes. Avoid text labels, gradients and shadows.
 - Inspect each icon at 24 px on light, dark, gray and green backgrounds.

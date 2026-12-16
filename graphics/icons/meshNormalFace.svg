@@ -1,9 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Face Normal</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2 19 12 10.5 22 19 13 21Z" />
-    <path d="M2 19 12 10.5 22 19Z" fill="#FF8A36" stroke-width="1.1" />
-    <path d="M12 15.5V4" stroke="#4BAAD2" stroke-width="2.5" />
-    <path d="M8.7 7 12 2 15.3 7Z" fill="#4BAAD2" stroke-width=".85" />
+  <g stroke="#142F41" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.5 17L16.5 11.5L21.3 21Z" fill="#FF782F" stroke-width="1.5" />
+    <path d="M11.57 17.05L9.81 8.22L7.85 8.61L9.96 2.57L14.23 7.33L12.27 7.73L14.03 16.55Z" fill="#4AA9D9" stroke-width="1" />
   </g>
 </svg>

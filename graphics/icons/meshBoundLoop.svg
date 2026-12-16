@@ -1,14 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Boundary Loop Points</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M4 10 10 4 18 5 20 14 14 20 5 18Z" stroke="#388EB8" stroke-width="1.9" fill="none" />
-    <g stroke-width="1" fill="#FF8A36">
-      <circle cx="4" cy="10" r="2.2" />
-      <circle cx="10" cy="4" r="2.2" />
-      <circle cx="18" cy="5" r="2.2" />
-      <circle cx="20" cy="14" r="2.2" />
-      <circle cx="14" cy="20" r="2.2" />
-      <circle cx="5" cy="18" r="2.2" />
-    </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.5 5L12 4L19 6.5L20 13L16 19L9 20L4 14Z" fill="none" stroke="#FF782F" stroke-width="2.3" />
+    <path d="M3.8 5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM10.3 4a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM17.3 6.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM18.3 13a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM14.3 19a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM7.3 20a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM2.3 14a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.05" />
   </g>
 </svg>

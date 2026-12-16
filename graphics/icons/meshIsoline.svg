@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Isoline</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2 17 6 5 16 3 22 16 13 21Z" />
-    <path d="M6 5 13 21 16 3Z" fill="#92CBE2" stroke-width="1.05" />
-    <path d="M5 9Q10 6 18 8" fill="none" stroke="#388EB8" stroke-width="1.95" />
-    <path d="M3.25 14.5Q11 10 21 13.75" fill="none" stroke="#FF8A36" stroke-width="2.65" />
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.5 7L9.5 3.5L16.5 4.5L20 9L19.5 16L13.5 20L6 19L4 13Z" fill="#E0F0FA" stroke="#142F41" stroke-width="1.5" />
+    <path d="M4.4 9C8.5 6.5 11 10.5 14.5 7.5S17.6 5.6 18.8 7.3M5.3 17C8 14.5 11 19 15 16S18.5 14 19.6 15" fill="none" stroke="#2978B7" stroke-width="1.5" />
+    <path d="M2.6 13C6.5 10.5 9.5 15 13.5 12S19 9.5 21.4 11.5" fill="none" stroke="#FF782F" stroke-width="2.5" />
   </g>
 </svg>

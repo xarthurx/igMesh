@@ -1,9 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
   <title>Principal Curvature</title>
-  <g fill="#DCECF2" stroke="#153843" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2 15Q12 -7 22 15Q12 24 2 15Z" />
-    <path d="M4.5 16Q9 5 20 11.5" stroke="#FF8A36" stroke-width="2.5" fill="none" />
-    <path d="M6 7Q14 8 16 18" fill="none" stroke="#388EB8" stroke-width="2.65" />
-    <circle cx="12" cy="10" r="1.6" fill="#F4FAFC" stroke-width="1.25" />
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 7Q12 4.5 20 7L19 18Q12 20.5 5 18Z" fill="#E0F0FA" stroke="#142F41" stroke-width="1.5" />
+    <path d="M3.5 12Q12 8 18 12.5M13 20.5Q10 14 12 7.2" fill="none" stroke="#142F41" stroke-width="3.2" />
+    <path d="M3.5 12Q12 8 18 12.5" fill="none" stroke="#FF782F" stroke-width="2" />
+    <path d="M13 20.5Q10 14 12 7.2" fill="none" stroke="#4AA9D9" stroke-width="2" />
+    <path d="M22 15.7L15.2 14.5L19.15 9.7Z" fill="#FF782F" stroke="#142F41" stroke-width="1.05" />
+    <path d="M13 1.95L15 8.4L8.85 6.95Z" fill="#4AA9D9" stroke="#142F41" stroke-width="1.05" />
   </g>
 </svg>
