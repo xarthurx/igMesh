@@ -12,15 +12,15 @@ public class igmInfo : GH_AssemblyInfo {
 
   // Return a short string describing the purpose of this GHA library.
   public override string Description =>
-      "igMesh is a one-stop solution for low-level (vertex-based, edge-based) mesh processing, " +
-      "featuring many advanced algorithms from computer graphics community.";
+      "Mesh processing for Grasshopper. Free for noncommercial use. " +
+      "Commercial use requires prior written permission. See LICENSE.txt.";
 
   public override Guid Id => new Guid("9adf88b1-427d-4ce4-b72b-288d09821271");
   public override string AuthorName => "Dr. Zhao MA";
-  public override string AuthorContact => "zhma@ethz.ch";
-  public override string Version => "0.6.3";
+  public override string AuthorContact => "https://github.com/xarthurx/igMesh";
+  public override string Version => "0.6.4";
 
-  public override GH_LibraryLicense License => GH_LibraryLicense.opensource;
+  public override GH_LibraryLicense License => GH_LibraryLicense.other;
 }
 
 public class IGM_CategoryIcon : GH_AssemblyPriority {

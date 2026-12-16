@@ -45,7 +45,12 @@
             "displayName": "macOS ARM64",
             "description": "macOS-specific build configuration for ARM64",
             "cacheVariables": {
-                "VCPKG_TARGET_TRIPLET": "arm64-osx"
+                "VCPKG_TARGET_TRIPLET": "arm64-osx",
+                "CMAKE_OSX_ARCHITECTURES": "arm64",
+                "CMAKE_OSX_DEPLOYMENT_TARGET": "12.4"
+            },
+            "environment": {
+                "MACOSX_DEPLOYMENT_TARGET": "12.4"
             },
             "condition": {
                 "type": "equals",

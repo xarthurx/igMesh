@@ -41,6 +41,9 @@ Write-Host "  - Destination: $outputDir" -ForegroundColor Gray
 # Copy build outputs  
 $dllFiles = Join-Path $TargetDir "*.dll"
 $ghaFiles = Join-Path $TargetDir "*.gha"
+foreach ($notice in @("LICENSE.txt", "THIRD-PARTY-NOTICES.txt")) {
+    Copy-Item -LiteralPath (Join-Path $TargetDir $notice) -Destination $outputDir -Force -ErrorAction Stop
+}
 
 if (Test-Path $dllFiles) {
     Copy-Item -Path $dllFiles -Destination $outputDir -Force

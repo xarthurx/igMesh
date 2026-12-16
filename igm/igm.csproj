@@ -14,11 +14,10 @@
   
   <PropertyGroup>
     <!-- Specifies information for Assembly and Yak -->
-    <Version>0.6.3</Version>
+    <Version>0.6.4</Version>
     <Title>igm</Title>
     <Company>Synestia LTD</Company>
-    <Description>G-Mesh is a one-stop solution for low-level (vertex-based, edge-based) mesh processing, featuring many advanced algorithms from computer graphics community.
-</Description>
+    <Description>Mesh processing for Grasshopper. Free for noncommercial use. Commercial use requires prior written permission. See LICENSE.txt.</Description>
     <AssemblyTitle>igMesh</AssemblyTitle>
     <Authors>Dr. Zhao MA</Authors>
     <NeutralLanguage>en</NeutralLanguage>
@@ -35,6 +34,8 @@
   
   <ItemGroup>
     <Compile Remove="06_meshLaplacian.cs" />
+    <None Include="../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   
   <ItemGroup>
@@ -62,11 +63,22 @@
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
-  <Target Name="PreBuild" BeforeTargets="PreBuildEvent">
+  <Target Name="PreBuild" BeforeTargets="PreBuildEvent" Condition="'$(OS)' == 'Windows_NT'">
     <Exec Command="powershell -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; '$(SolutionDir)scripts\prebuild.ps1' -TargetDir '$(TargetDir)' -SourceDir '$(SolutionDir)GeoSharPlusCPP\build\' -Configuration '$(Configuration)'&quot;" />
   </Target>
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(OS)' == 'Windows_NT'">
     <Exec Command="powershell -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; '$(SolutionDir)scripts\postbuild.ps1' -TargetDir '$(TargetDir)' -SolutionDir '$(SolutionDir)' -Configuration '$(Configuration)'&quot;" />
+  </Target>
+
+  <Target Name="CopyMacNativeLibrary" AfterTargets="Build"
+          Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <PropertyGroup>
+      <MacNativeLibraryPath>$(MSBuildProjectDirectory)/../cppPrebuild/libGeoSharPlusCPP.dylib</MacNativeLibraryPath>
+    </PropertyGroup>
+    <Copy SourceFiles="$(MacNativeLibraryPath)" DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" Condition="Exists('$(MacNativeLibraryPath)')" />
+    <Warning Text="Managed-only build: $(MacNativeLibraryPath) is missing. Native calls need this dylib beside igm.gha."
+             Condition="!Exists('$(MacNativeLibraryPath)')" />
   </Target>
 
 </Project>

@@ -1,0 +1,52 @@
+igMesh Noncommercial License 1.0
+
+Scope
+
+These terms first apply to igMesh 0.6.4. They cover the original igMesh
+source code, binaries, icons, examples and documentation supplied with
+this license. Each copyright holder grants only the rights that holder
+can license. In these terms, "igMesh" means those materials.
+
+Noncommercial use
+
+The copyright holders grant you a worldwide, nonexclusive, royalty-free
+license to use, copy, modify and distribute igMesh for noncommercial
+purposes only. This includes personal projects, education and research
+that do not serve a commercial purpose.
+
+Keep this license and all applicable notices with each copy you share.
+Identify your changes in modified copies. These terms continue to apply
+to the igMesh material in those copies. You may not grant commercial
+rights to that material under this license.
+
+Commercial use
+
+Commercial use requires prior written permission from the relevant
+copyright holders or their authorized representative. This requirement
+also applies to modified copies and to use of igMesh as part of a larger
+product or service.
+
+Commercial use means use for commercial advantage or monetary compensation.
+Examples include internal work that supports a business, paid consulting,
+work for a paying client, and use in a product or service offered for sale.
+The purpose of the work determines whether it is commercial, even when
+no one charges separately for igMesh.
+
+To request permission, contact the maintainer through the project page
+at https://github.com/xarthurx/igMesh/issues/new with the title
+"Commercial license request". Keep confidential information out of
+public issues. A request does not grant permission.
+
+Other rights
+
+Third-party materials retain their own licenses. See THIRD-PARTY-NOTICES.txt.
+These terms do not change permissions granted for earlier versions,
+including igMesh 0.6.3 under the GNU General Public License, version 3.
+They do not limit rights that applicable law grants independently.
+The copyright holders reserve all other rights.
+
+Warranty and liability
+
+To the extent permitted by law, the copyright holders provide igMesh
+"as is", without warranties of any kind. They accept no liability for
+claims, damages or losses arising from the use or distribution of igMesh.

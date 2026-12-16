@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           # macOS: Use standard Unix tools
-          cpp_hash=$(find ${{ env.CPP_Project }}/src ${{ env.CPP_Project }}/include ${{ env.CPP_Project }}/CMakeLists.txt -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.hpp" -o -name "CMakeLists.txt" \) -exec shasum -a 256 {} \; | sort | shasum -a 256 | cut -d' ' -f1)
+          cpp_hash=$(find ${{ env.CPP_Project }}/src ${{ env.CPP_Project }}/include ${{ env.CPP_Project }}/schema ${{ env.CPP_Project }}/CMakeLists.txt ${{ env.CPP_Project }}/CMakePresets.json ${{ env.CPP_Project }}/vcpkg.json -type f \( -name "*.fbs" -o -name "*.cpp" -o -name "*.h" -o -name "*.hpp" -o -name "CMakeLists.txt" -o -name "CMakePresets.json" -o -name "vcpkg.json" \) -exec shasum -a 256 {} \; | sort | shasum -a 256 | cut -d' ' -f1)
           echo "hash=$cpp_hash" >> $GITHUB_OUTPUT
           echo "C++ source hash: $cpp_hash"
 
@@ -51,7 +51,7 @@ jobs:
         shell: pwsh
         run: |
           # Windows: Use PowerShell for consistent hashing
-          $files = Get-ChildItem -Path "${{ env.CPP_Project }}" -Recurse -Include *.cpp,*.h,*.hpp,CMakeLists.txt | 
+          $files = Get-ChildItem -Path "${{ env.CPP_Project }}" -Recurse -Include *.cpp,*.h,*.hpp,*.fbs,CMakeLists.txt,CMakePresets.json,vcpkg.json,vcpkg-configuration.json |
             Where-Object { $_.FullName -notmatch '[\\/]build[\\/]' } |
             Sort-Object FullName
           
@@ -80,9 +80,8 @@ jobs:
           path: |
             ${{ env.CPP_Project }}/build
             ${{ env.CPP_PREBUILD_DIR }}
-          key: cpp-build-${{ matrix.os }}-${{ matrix.os == 'windows-latest' && steps.cpp-cache-key-windows.outputs.hash || steps.cpp-cache-key.outputs.hash }}
-          restore-keys: |
-            cpp-build-${{ matrix.os }}-
+          key: cpp-build-${{ matrix.os }}-${{ matrix.triplet }}-${{ matrix.os == 'windows-latest' && steps.cpp-cache-key-windows.outputs.hash || steps.cpp-cache-key.outputs.hash }}
+          restore-keys: ${{ matrix.os == 'windows-latest' && format('cpp-build-{0}-{1}-', matrix.os, matrix.triplet) || '' }}
 
       # Setup vcpkg (required by the C++ project)
       - name: Setup CMake
@@ -190,9 +189,9 @@ jobs:
             echo "========================================"
             echo ""
             if [ "${{ matrix.os }}" = "windows-latest" ]; then
-              echo "Cache key: cpp-build-${{ matrix.os }}-${{ steps.cpp-cache-key-windows.outputs.hash }}"
+              echo "Cache key: cpp-build-${{ matrix.os }}-${{ matrix.triplet }}-${{ steps.cpp-cache-key-windows.outputs.hash }}"
             else
-              echo "Cache key: cpp-build-${{ matrix.os }}-${{ steps.cpp-cache-key.outputs.hash }}"
+              echo "Cache key: cpp-build-${{ matrix.os }}-${{ matrix.triplet }}-${{ steps.cpp-cache-key.outputs.hash }}"
             fi
             echo "Build was restored from cache - no compilation needed!"
           else
@@ -202,9 +201,9 @@ jobs:
             echo "========================================"
             echo ""
             if [ "${{ matrix.os }}" = "windows-latest" ]; then
-              echo "Cache key: cpp-build-${{ matrix.os }}-${{ steps.cpp-cache-key-windows.outputs.hash }}"
+              echo "Cache key: cpp-build-${{ matrix.os }}-${{ matrix.triplet }}-${{ steps.cpp-cache-key-windows.outputs.hash }}"
             else
-              echo "Cache key: cpp-build-${{ matrix.os }}-${{ steps.cpp-cache-key.outputs.hash }}"
+              echo "Cache key: cpp-build-${{ matrix.os }}-${{ matrix.triplet }}-${{ steps.cpp-cache-key.outputs.hash }}"
             fi
             echo "Build will be cached for future runs"
           fi
@@ -359,13 +358,11 @@ jobs:
           # Verify all required files are present
           Write-Host ""
           Write-Host "[VERIFICATION] Checking for required files..." -ForegroundColor Yellow
-          $requiredFiles = @("*.gha", "GeoSharPlusCPP.dll", "libGeoSharPlusCPP.dylib")
-          foreach ($pattern in $requiredFiles) {
-            $files = Get-ChildItem -Filter $pattern
-            if ($files.Count -gt 0) {
-              Write-Host "  ✓ Found: $pattern" -ForegroundColor Green
-            } else {
-              Write-Host "  [WARNING] Not found: $pattern" -ForegroundColor Yellow
+          $requiredFiles = @("igm.gha", "GeoSharPlusNET.dll", "GeoSharPlusCPP.dll", "libGeoSharPlusCPP.dylib",
+                             "LICENSE.txt", "THIRD-PARTY-NOTICES.txt")
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+              throw "Required package file is missing: $file"
             }
           }
 
@@ -384,6 +381,20 @@ jobs:
             }
           } catch {
             Write-Host "[ERROR] Exception during manifest generation: $_" -ForegroundColor Red
+            Pop-Location
+            exit 1
+          }
+
+          $manifestUrls = @(Select-String -Path "manifest.yml" -Pattern '^\s*url\s*:\s*(.*?)\s*$')
+          if ($manifestUrls.Count -ne 1) {
+            Write-Host "[ERROR] Yak spec must produce exactly one url field" -ForegroundColor Red
+            Pop-Location
+            exit 1
+          }
+          $manifestUrl = $manifestUrls[0].Matches[0].Groups[1].Value.Trim()
+          $manifestUrl = $manifestUrl.Trim([char[]]@([char]34, [char]39))
+          if ($manifestUrl -cne "https://github.com/xarthurx/igMesh") {
+            Write-Host "[ERROR] Yak spec produced an unexpected url: $manifestUrl" -ForegroundColor Red
             Pop-Location
             exit 1
           }

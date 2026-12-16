@@ -92,8 +92,7 @@ public class igmInfoExporter : GH_Component {
                           $"Native library not loaded. Check the following errors:\n{errorMsg}");
         return;
       } else {
-        // Create an instance of BeingAliveLanguageInfo to access the non-static property
-        string version = new igmInfo().AssemblyVersion;
+        string version = new igmInfo().Version;
         string loadedPath = igMeshBridge.LoadedLibraryPath;
         string libName = Path.GetFileName(loadedPath);
 

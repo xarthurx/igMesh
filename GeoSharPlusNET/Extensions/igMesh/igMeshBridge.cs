@@ -1,5 +1,6 @@
 // using System;
 using System.Runtime.InteropServices;
+using System.Reflection;
 
 using GSP.Core;
 
@@ -15,16 +16,25 @@ public static class igMeshBridge {
   private static bool _isNativeLibraryLoaded = false;
   private static string _loadedLibraryPath = string.Empty;
   private static bool _initializationAttempted = false;
+  private static IntPtr _macNativeLibraryHandle = IntPtr.Zero;
+  private static string _macNativeLibraryFailure = string.Empty;
+
+  static igMeshBridge() {
+    if (Platform.IsMac) {
+      NativeLibrary.SetDllImportResolver(
+          typeof(igMeshBridge).Assembly, ResolveMacNativeLibrary);
+    }
+  }
 
   /// <summary>
   /// Returns true if the native library was successfully loaded
   /// </summary>
   public static bool IsNativeLibraryLoaded {
     get {
-      if (!_initializationAttempted) {
-        InitializeNativeLibrary();
-      }
-      return _isNativeLibraryLoaded;
+      InitializeNativeLibrary();
+      return Platform.IsMac
+          ? _macNativeLibraryHandle != IntPtr.Zero
+          : _isNativeLibraryLoaded;
     }
   }
 
@@ -33,9 +43,7 @@ public static class igMeshBridge {
   /// </summary>
   public static string LoadedLibraryPath {
     get {
-      if (!_initializationAttempted) {
-        InitializeNativeLibrary();
-      }
+      InitializeNativeLibrary();
       return _loadedLibraryPath;
     }
   }
@@ -71,18 +79,17 @@ public static class igMeshBridge {
     }
   }
 
-  // P/Invoke declarations for macOS dynamic library loading
-  [DllImport("libdl.dylib", EntryPoint = "dlopen")]
-  private static extern IntPtr dlopen_mac(string path, int flags);
+  private static IntPtr ResolveMacNativeLibrary(
+      string libraryName, Assembly assembly, DllImportSearchPath? searchPath) {
+    if (!Platform.IsMac || !string.Equals(
+            libraryName, Platform.MacLib, StringComparison.Ordinal))
+      return IntPtr.Zero;
 
-  [DllImport("libdl.dylib", EntryPoint = "dlerror")]
-  private static extern IntPtr dlerror_mac();
+    InitializeNativeLibrary();
+    if (_macNativeLibraryHandle != IntPtr.Zero)
+      return _macNativeLibraryHandle;
 
-  private static string dlerror() {
-    IntPtr ptr = dlerror_mac();
-    if (ptr == IntPtr.Zero)
-      return string.Empty;
-    return Marshal.PtrToStringAnsi(ptr) ?? string.Empty;
+    throw new DllNotFoundException(_macNativeLibraryFailure);
   }
 
   /// <summary>
@@ -90,9 +97,6 @@ public static class igMeshBridge {
   /// This prevents the entire assembly from failing to load if the native lib isn't found
   /// </summary>
   private static void InitializeNativeLibrary() {
-    if (_initializationAttempted)
-      return;
-
     lock (_errorLog) {
       if (_initializationAttempted)
         return;
@@ -109,71 +113,55 @@ public static class igMeshBridge {
       } catch (Exception ex) {
         LogError($"Exception during native library initialization: {ex.Message}");
         LogError($"Stack trace: {ex.StackTrace}");
+        if (Platform.IsMac) {
+          _macNativeLibraryFailure =
+              $"Failed to load {Platform.MacLib}: {ex.Message}. " +
+              "Restore the dylib, restart Rhino, then check igLibInfo.";
+        }
       }
     }
   }
 
   private static void InitializeMacOSLibrary() {
-    try {
-      // List all possible library locations to try
-      var searchLocations = new List<string>();
+    var searchLocations = new List<string>();
+    string assemblyLocation = Assembly.GetExecutingAssembly().Location;
+    string? assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
+    if (!string.IsNullOrEmpty(assemblyDirectory)) {
+      searchLocations.Add(Path.GetFullPath(
+          Path.Combine(assemblyDirectory, Platform.MacLib)));
 
-      // 1. Load from assembly directory
-      string assemblyLocation = System.Reflection.Assembly.GetExecutingAssembly().Location;
-      string? assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
-      if (assemblyDirectory != null) {
-        searchLocations.Add(Path.Combine(assemblyDirectory, Platform.MacLib));
+      string? parentDirectory = Path.GetDirectoryName(assemblyDirectory);
+      if (!string.IsNullOrEmpty(parentDirectory)) {
+        searchLocations.Add(Path.GetFullPath(
+            Path.Combine(parentDirectory, Platform.MacLib)));
       }
-
-      // 2. Try parent directory (sometimes needed for GH plugins)
-      if (assemblyDirectory != null) {
-        string? parentDir = Path.GetDirectoryName(assemblyDirectory);
-        if (parentDir != null) {
-          searchLocations.Add(Path.Combine(parentDir, Platform.MacLib));
-        }
-      }
-
-      // 3. Try current directory
-      searchLocations.Add(Path.Combine(Directory.GetCurrentDirectory(), Platform.MacLib));
-
-      // 4. Add standard system locations
-      searchLocations.Add(Platform.MacLib);  // Default system search paths
-
-      LogError($"Searching for {Platform.MacLib} in the following locations:");
-      foreach (var path in searchLocations) {
-        LogError($"- {path} (exists: {File.Exists(path)})");
-      }
-
-      // Try to load from each location
-      IntPtr handle = IntPtr.Zero;
-      foreach (var libraryPath in searchLocations) {
-        if (File.Exists(libraryPath)) {
-          LogError($"Attempting to load native library from: {libraryPath}");
-
-          try {
-            handle = dlopen_mac(libraryPath, 2);  // RTLD_NOW = 2
-
-            if (handle != IntPtr.Zero) {
-              _isNativeLibraryLoaded = true;
-              _loadedLibraryPath = libraryPath;
-              LogError($"Successfully loaded native library from: {libraryPath}");
-              return;
-            } else {
-              string errorMsg = dlerror();
-              LogError($"Failed to load library from {libraryPath}: {errorMsg}");
-            }
-          } catch (Exception ex) {
-            LogError($"Exception loading from {libraryPath}: {ex.Message}");
-          }
-        }
-      }
-
-      LogError(
-          $"Failed to load native library from any location. Plugin functionality will be limited.");
-    } catch (Exception ex) {
-      LogError($"Exception while setting up native library path: {ex.Message}");
-      LogError($"Stack trace: {ex.StackTrace}");
     }
+
+    var failures = new List<string>();
+    if (searchLocations.Count == 0)
+      failures.Add("The bridge assembly has no file location.");
+
+    foreach (string libraryPath in searchLocations) {
+      if (!File.Exists(libraryPath)) {
+        failures.Add($"{libraryPath}: file not found");
+        continue;
+      }
+
+      try {
+        _macNativeLibraryHandle = NativeLibrary.Load(libraryPath);
+        _isNativeLibraryLoaded = true;
+        _loadedLibraryPath = libraryPath;
+        LogError($"Successfully loaded native library from: {libraryPath}");
+        return;
+      } catch (Exception ex) {
+        failures.Add($"{libraryPath}: {ex.Message}");
+      }
+    }
+
+    _macNativeLibraryFailure =
+        $"Failed to load {Platform.MacLib}. Attempts: {string.Join(" | ", failures)}. " +
+        "Restore the dylib, restart Rhino, then check igLibInfo.";
+    LogError(_macNativeLibraryFailure);
   }
 
   private static void InitializeWindowsLibrary() {

@@ -12,7 +12,7 @@
   <a href="https://www.rhino3d.com/"><img alt="Rhino 8.21 or later in the Rhino 8 series" src="https://img.shields.io/badge/Rhino-8.21%2B-9cf?style=flat-square"></a>
   <a href="https://www.grasshopper3d.com/"><img alt="Grasshopper 1" src="https://img.shields.io/badge/Grasshopper-1.0-brightgreen?style=flat-square"></a>
   <a href="https://github.com/xarthurx/igMesh/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xarthurx/igMesh?style=flat-square"></a>
-  <a href="LICENSE"><img alt="GNU GPL v3" src="https://img.shields.io/badge/license-GPLv3-blue?style=flat-square"></a>
+  <a href="../LICENSE"><img alt="Free for noncommercial use. Commercial use requires prior written permission." src="https://img.shields.io/badge/license-noncommercial-blue?style=flat-square"></a>
 </p>
 
 **igMesh** brings [libigl](https://libigl.github.io/) mesh processing tools to Grasshopper. You can inspect mesh connectivity, calculate curvature and extract isolines directly on the canvas. For fabrication, you can measure how far each quad deviates from a plane and adjust its vertices to improve planarity.
@@ -20,6 +20,8 @@
 ![Surface samples on a bust, geodesic distances on a bunny, an isoline on a curved surface and a quad mesh before and after planarization.](../graphics/mesh_examples.png)
 
 ## Installation
+
+**Free for noncommercial use.** Commercial use requires [prior written permission](#acknowledgments-and-license).
 
 Use Rhino 8.21 or later in the Rhino 8 series on Windows x64 or an Apple silicon Mac.
 
@@ -72,7 +74,7 @@ The **igMesh** tab has seven panels. The overview groups the components by their
 
 ## Building from source
 
-Use the Windows instructions to build the complete Grasshopper plug-in. The Ninja presets build the native library separately on Windows and macOS.
+Use Visual Studio on Windows or Ninja and the .NET 8 SDK on Apple silicon Macs.
 
 ### Prepare the source
 
@@ -104,20 +106,26 @@ MSBuild igMesh.slnx /restore /p:Configuration=Release /p:Platform=x64
 
 The Visual Studio generator creates `GeoSharPlusCPP/build/GeoSharPlusCPP.vcxproj`, which `igMesh.slnx` references. The [pre-build script](../scripts/prebuild.ps1) copies the native DLL. The [post-build script](../scripts/postbuild.ps1) collects `igm.gha` and its dependencies in `bin/Release/net8.0/`.
 
-### Native library only · Ninja
+### macOS on Apple silicon · Complete plug-in
 
-Install Ninja and CMake 3.31 or later. Use a separate checkout if you already configured `GeoSharPlusCPP/build` with Visual Studio. Ninja does not create the `.vcxproj` file for the solution.
-
-**macOS on Apple silicon** requires the Xcode Command Line Tools. Start in the repository root.
+Install the Xcode Command Line Tools, Ninja, CMake 3.31 or later and the .NET 8 SDK. Start in the repository root.
 
 ```sh
 ./vcpkg/bootstrap-vcpkg.sh
 cd GeoSharPlusCPP
 cmake --preset macos-default
 cmake --build --preset macos-release
+cd ..
+dotnet build igm/igm.csproj -c Release -f net8.0
 ```
 
-The output is `GeoSharPlusCPP/build/libGeoSharPlusCPP.dylib`.
+CMake builds `GeoSharPlusCPP/build/libGeoSharPlusCPP.dylib` and copies it into `cppPrebuild/`. MSBuild copies the library beside `igm.gha` in `igm/bin/Release/net8.0/`. If MSBuild warns that the native library is missing, build the C++ project first.
+
+After you install or update the plug-in, restart Rhino. Open `igLibInfo` in Grasshopper to check the version and the library path. Keep only one installation active.
+
+### Windows x64 · Native library only
+
+Install Ninja and CMake 3.31 or later. Use a separate checkout if you already configured `GeoSharPlusCPP/build` with Visual Studio. Ninja does not create the `.vcxproj` file for the solution.
 
 **Windows x64** requires the Visual C++ tools. Start in the repository root in an x64 developer shell.
 
@@ -132,7 +140,7 @@ The output is `GeoSharPlusCPP/build/GeoSharPlusCPP.dll`.
 
 ### Package a local Windows build
 
-Start in the repository root after the complete Windows build. Use a fresh output directory with `igm.gha` and its DLLs. Run `spec` once to create `manifest.yml`. Check the package name and version before you run `build`.
+Start in the repository root after the complete Windows build. Use a fresh output directory with `igm.gha`, its DLLs, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. Run `spec` once to create `manifest.yml`. Check the package name and version before you run `build`.
 
 ```powershell
 $yak = "$env:ProgramFiles\Rhino 8\System\Yak.exe"
@@ -158,7 +166,11 @@ The roadmap includes a half-edge data structure, vector fields on edges and mesh
 
 The name igMesh comes from “I Get a Mesh…” and “Igl-Grasshopper Mesh.” Many components use [libigl](https://libigl.github.io/) through a C# interface to native C++ code. Thanks to the libigl developers for their help and to the [openNURBS](https://github.com/mcneel/opennurbs) contributors.
 
-igMesh uses the [GNU General Public License, version 3](LICENSE).
+Version 0.6.4 introduces the [igMesh Noncommercial License](../LICENSE). You can use, modify and share igMesh for noncommercial purposes at no cost.
+
+Commercial use requires prior written permission. This includes internal business use, paid client work, and use in commercial products or services. [Request permission on GitHub](https://github.com/xarthurx/igMesh/issues/new?title=Commercial%20license%20request). Keep confidential details out of public issues.
+
+Earlier releases retain their original terms, including [GPLv3 for 0.6.3](https://github.com/xarthurx/igMesh/blob/v0.6.3/.github/LICENSE). See the [third-party notices](../THIRD-PARTY-NOTICES.txt) for dependencies.
 
 ## Credit and citation
 
@@ -170,7 +182,7 @@ If you use igMesh in a publication, please cite [Zhao Ma](https://beyond-discipl
   author = {Zhao Ma},
   url = {https://github.com/xarthurx/igMesh},
   doi = {10.5281/zenodo.6499203},
-  version = {0.6.3},
+  version = {0.6.4},
   year = {2026}
 }
 ```
