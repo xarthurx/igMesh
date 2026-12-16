@@ -1,11 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Mesh Info</title>
-  <g stroke="#142F41" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.5 18H16L9.25 3Z" fill="#79BFE5" />
-    <path d="M5.875 10.5H12.625L9.25 18Z" fill="#E0F0FA" />
-    <path d="M18.9 17.4L21 19.5" fill="none" stroke-width="3" />
-    <circle cx="15.5" cy="14" r="4.8" fill="#E0F0FA" />
-    <path d="M15.5 14L12.8 12.2M15.5 14L18.4 12.6M15.5 14L15 17.2" fill="none" stroke-width="1.1" />
-    <circle cx="15.5" cy="14" r="1.9" fill="#FF782F" stroke-width="1" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#74BDD7"/>
+      <stop offset="50%" stop-color="#3679A8"/>
+      <stop offset="100%" stop-color="#284971"/>
+    </linearGradient>
+    <radialGradient id="glass" gradientUnits="userSpaceOnUse" cx="13.98" cy="11.48" r="8">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#BDE7EF"/>
+      <stop offset="100%" stop-color="#6BA0C9"/>
+    </radialGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.2 19.25L9.72 2.65L17.65 19.25Z" fill="url(#porcelain)" stroke="#193449" stroke-width="1.09"/>
+    <path d="M5.92 11H13.75L9.85 19.25Z" fill="url(#return)" stroke="#193449" stroke-width="0.86"/>
+    <path d="M3.4 18.42L9.82 4.65M7.2 11.8H12.8" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M17.7 16.95L21.13 20.6" fill="none" stroke="#193449" stroke-width="3.4"/>
+    <path d="M18.14 17.54L21.07 20.39" fill="none" stroke="#345C77" stroke-width="1.35"/>
+    <circle cx="14.97" cy="14.15" r="5.48" fill="url(#glass)" stroke="#193449" stroke-width="1.36"/>
+    <path d="M11.33 12.68L14.96 14.46L18.74 11.96M14.96 14.46L15.58 18.12" fill="none" stroke="#345C77" stroke-width="1"/>
+    <path d="M11.42 11.6Q14 8.65 17.8 10.87" fill="none" stroke="#F4FCFF" stroke-width="0.81"/>
+    <circle cx="14.96" cy="14.46" r="1.85" fill="url(#sample)" stroke="#193449" stroke-width="0.93"/>
   </g>
 </svg>

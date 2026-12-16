@@ -1,9 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Edge Normal</title>
-  <g stroke="#142F41" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M8 20L16 9L2.5 11Z" fill="#E0F0FA" stroke-width="1.5" />
-    <path d="M8 20L16 9L21.5 19Z" fill="#79BFE5" stroke-width="1.5" />
-    <path d="M8 20L16 9" fill="none" stroke="#FF782F" stroke-width="3" />
-    <path d="M10.75 14.5V7.5H8.75L12 2L15.25 7.5H13.25V14.5Z" fill="#4AA9D9" stroke-width="1" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="8" y1="21" x2="16" y2="9">
+      <stop offset="0%" stop-color="#E55529"/>
+      <stop offset="50%" stop-color="#FF8F38"/>
+      <stop offset="100%" stop-color="#FFC054"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M7.75 20.7L16.25 9L2.05 11.65Z" fill="url(#light)"/>
+    <path d="M7.75 20.7L16.25 9L21.95 18.9Z" fill="url(#fold)"/>
+    <path d="M7.55 19.15L3.26 12.26L14.9 9.99M9.1 19.65L16.2 10.25" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M7.75 20.7L2.05 11.65L16.25 9L21.95 18.9Z" fill="none" stroke="#193449" stroke-width="1.12"/>
+    <path d="M7.75 20.7L16.25 9" fill="none" stroke="#193449" stroke-width="3.0"/>
+    <path d="M7.75 20.7L16.25 9" fill="none" stroke="url(#edge)" stroke-width="2.05"/>
+    <path d="M10.65 14.83L10.65 7.9L8.35 7.9L12 1.95L15.65 7.9L13.35 7.9L13.35 14.83Z" fill="url(#vector)" stroke="#193449" stroke-width="1.03"/>
+    <path d="M9.620000000000001 7.17L12 3.32M11.36 8.05V14.03" fill="none" stroke="#C4F4FF" stroke-width="0.59"/>
   </g>
 </svg>

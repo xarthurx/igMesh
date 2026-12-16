@@ -1,8 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Quad Mesh Planarize</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.2 17.5L8.5 14.8L21.8 16.8L15.5 20.5Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.5" />
-    <path d="M2.2 8.5L8.5 6L21.8 2.5L15.5 10ZM8.5 6L15.5 10" fill="#E0F0FA" stroke="#142F41" stroke-width="1.1" />
-    <path d="M10.6 5H13.4V10H16.6L12 15L7.4 10H10.6Z" fill="#FF782F" stroke="#142F41" stroke-width="1.15" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <radialGradient id="warp" gradientUnits="userSpaceOnUse" cx="21.9" cy="2.85" r="14">
+      <stop offset="0%" stop-color="#E5482A"/>
+      <stop offset="33.3333%" stop-color="#FFC64B"/>
+      <stop offset="66.6667%" stop-color="#D2EEE6"/>
+      <stop offset="100%" stop-color="#5AA9D8"/>
+    </radialGradient>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.1 17.6L8.52 14.43L21.92 16.74L15.73 20.95Z" fill="url(#fold)" stroke="#193449" stroke-width="1.11"/>
+    <path d="M4.5 17.48L8.63 15.51L20 17.2" fill="none" stroke="#F4FCFF" stroke-width="0.7"/>
+    <path d="M2.1 8.72L8.73 5.78L21.9 2.85L15.55 10.3Z" fill="url(#warp)" stroke="#193449" stroke-width="1.1"/>
+    <path d="M2.1 8.72L8.73 5.78L15.55 10.3Z" fill="url(#light)" stroke="#193449" stroke-width="0.82"/>
+    <path d="M10.26 5.14H13.74V10.42H17.03L12 15.9L6.97 10.42H10.26Z" fill="url(#copper)" stroke="#193449" stroke-width="1.08"/>
+    <path d="M11.03 5.94V11.15H8.8L11.94 14.69" fill="none" stroke="#FFE8A6" stroke-width="0.6"/>
   </g>
 </svg>

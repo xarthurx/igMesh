@@ -1,13 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Constrained Scalar</title>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4.5 7.5L15 4L19.5 16.5L7.5 19.5Z" fill="#2978B7" />
-    <path d="M9.75 5.75L15 4L19.5 16.5L7.5 19.5L6 13.5Q8.06 9.63 9.75 5.75Z" fill="#79BFE5" />
-    <path d="M15 4L19.5 16.5L7.5 19.5Q12 12 15 4Z" fill="#FFCE55" />
-    <path d="M17.25 10.25L19.5 16.5L13.5 18Q15.56 14.13 17.25 10.25Z" fill="#FF782F" />
-    <path d="M4.5 7.5L15 4L19.5 16.5L7.5 19.5Z" stroke="#142F41" stroke-width="1.5" />
-    <rect x="2.35" y="5.35" width="4.3" height="4.3" rx="0.5" stroke="#142F41" stroke-width="1.35" fill="#4AA9D9" />
-    <rect x="17.35" y="14.35" width="4.3" height="4.3" rx="0.5" stroke="#142F41" stroke-width="1.35" fill="#FF782F" />
-    <rect x="12.85" y="1.85" width="4.3" height="4.3" rx="0.5" stroke="#142F41" stroke-width="1.35" fill="#FFCE55" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="solution" gradientUnits="userSpaceOnUse" x1="4.5" y1="9" x2="19.55" y2="13.4">
+      <stop offset="0%" stop-color="#2851A0"/>
+      <stop offset="21%" stop-color="#3E9FCE"/>
+      <stop offset="39%" stop-color="#71D6D2"/>
+      <stop offset="53%" stop-color="#C7F4CA"/>
+      <stop offset="70%" stop-color="#FFE886"/>
+      <stop offset="85%" stop-color="#FFAA43"/>
+      <stop offset="100%" stop-color="#E35328"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
+    </linearGradient>
+    <linearGradient id="limit" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFF4AE"/>
+      <stop offset="50%" stop-color="#FFC84F"/>
+      <stop offset="100%" stop-color="#D57C1C"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4.45 7.5L15.6 4.35L19.75 16.55L6.9 20.35Z" fill="url(#solution)" stroke="#193449" stroke-width="1.12"/>
+    <path d="M8.36 6.41Q8.75 12.45 6.7 17.9M12.35 5.18Q13.1 11.6 10.4 19.02M15.97 6.35Q16.55 12.9 14.95 17.75" fill="none" stroke="#345C77" stroke-width="0.62"/>
+    <path d="M8.96 6.22Q9.35 12.45 7.2 17.9M12.95 5.13Q13.7 11.6 11 19.02M16.47 6.35Q17.05 12.9 15.45 17.75" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M4.45 7.5L15.6 4.35L19.75 16.55L6.9 20.35Z" fill="none" stroke="#193449" stroke-width="1.06"/>
+    <path d="M2.25 5.3h4.4v4.4h-4.4Z" fill="url(#vector)" stroke="#193449" stroke-width="1.11"/>
+    <path d="M3.05 8.65v-2.5h2.6" fill="none" stroke="#F4FCFF" stroke-width="0.47"/>
+    <path d="M17.55 14.35h4.4v4.4h-4.4Z" fill="url(#copper)" stroke="#193449" stroke-width="1.11"/>
+    <path d="M18.35 17.7v-2.5h2.6" fill="none" stroke="#F4FCFF" stroke-width="0.47"/>
+    <path d="M13.9 6.4V4.6C13.9 1.15 19.7 1.15 19.7 4.6V6.4" fill="none" stroke="#193449" stroke-width="1.78"/>
+    <path d="M13.9 6.4V4.6C13.9 1.15 19.7 1.15 19.7 4.6V6.4" fill="none" stroke="#DFF9FF" stroke-width="0.54"/>
+    <path d="M12.6 5.95H21.06V12.2H12.6Z" fill="url(#limit)" stroke="#193449" stroke-width="1.13"/>
+    <path d="M13.45 11.35V6.78H20.15" fill="none" stroke="#F4FCFF" stroke-width="0.53"/>
+    <path d="M16.86 8.55V10.15" fill="none" stroke="#193449" stroke-width="1.65"/>
   </g>
 </svg>

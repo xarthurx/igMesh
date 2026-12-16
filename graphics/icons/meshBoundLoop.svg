@@ -1,7 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Boundary Loop Points</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M5.5 5L12 4L19 6.5L20 13L16 19L9 20L4 14Z" fill="none" stroke="#FF782F" stroke-width="2.3" />
-    <path d="M3.8 5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM10.3 4a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM17.3 6.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM18.3 13a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM14.3 19a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM7.3 20a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0ZM2.3 14a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.05" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="boundary" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="17" y2="20">
+      <stop offset="0%" stop-color="#FFE49B"/>
+      <stop offset="33.3333%" stop-color="#FFA93B"/>
+      <stop offset="66.6667%" stop-color="#FB7834"/>
+      <stop offset="100%" stop-color="#C54425"/>
+    </linearGradient>
+    <radialGradient id="node" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="33.3333%" stop-color="#CDF4FF"/>
+      <stop offset="72%" stop-color="#82C7ED"/>
+      <stop offset="100%" stop-color="#497BBA"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="#193449" stroke-width="2.6"/>
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="url(#boundary)" stroke-width="1.46"/>
+    <circle cx="4.6" cy="6.8" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
+    <circle cx="11" cy="3.65" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
+    <circle cx="18.1" cy="5.4" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
+    <circle cx="20.45" cy="12.6" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
+    <circle cx="15.55" cy="19.95" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
+    <circle cx="8.3" cy="19.16" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
+    <circle cx="3.66" cy="13.05" r="1.84" fill="url(#node)" stroke="#193449" stroke-width="1.02"/>
   </g>
 </svg>

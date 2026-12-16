@@ -1,9 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Vertex-Triangle Adjacency</title>
-  <g stroke="#142F41" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M13 3.5L21 5V17L12.5 20L16.5 11Z" fill="#E0F0FA" />
-    <path d="M4 5L13 3.5L16.5 11L12.5 20L3 17Z" fill="#79BFE5" />
-    <path d="M9.5 12L4 5M9.5 12L13 3.5M9.5 12L16.5 11M9.5 12L12.5 20M9.5 12L3 17M16.5 11L21 5M16.5 11L21 17" fill="none" stroke-width="1.05" />
-    <circle cx="9.5" cy="12" r="2.65" fill="#FF782F" stroke-width="1.25" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#74BDD7"/>
+      <stop offset="50%" stop-color="#3679A8"/>
+      <stop offset="100%" stop-color="#284971"/>
+    </linearGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M3.15 5.75L12.75 3.13L21.5 5.55L21.45 16.45L12.7 20.9L2.45 17.2Z" fill="url(#light)"/>
+    <path d="M3.15 5.75L12.75 3.13L9.35 11.6Z" fill="url(#porcelain)"/>
+    <path d="M3.15 5.75L9.35 11.6L2.45 17.2Z" fill="url(#fold)"/>
+    <path d="M9.35 11.6L12.75 3.13L16.75 11.1Z" fill="url(#fold)"/>
+    <path d="M2.45 17.2L9.35 11.6L12.7 20.9Z" fill="url(#return)"/>
+    <path d="M9.35 11.6L16.75 11.1L12.7 20.9Z" fill="url(#fold)"/>
+    <path d="M3.15 5.75L9.35 11.6L12.75 3.13M2.45 17.2L9.35 11.6L12.7 20.9M9.35 11.6L16.75 11.1M12.75 3.13L16.75 11.1L12.7 20.9M21.5 5.55L16.75 11.1L21.45 16.45" fill="none" stroke="#345C77" stroke-width="0.88"/>
+    <path d="M3.93 6.35L12.7 3.97L20.61 6.06M3.17 16.01L3.91 6.51" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M3.15 5.75L12.75 3.13L21.5 5.55L21.45 16.45L12.7 20.9L2.45 17.2Z" fill="none" stroke="#193449" stroke-width="1.13"/>
+    <circle cx="9.35" cy="11.6" r="2.54" fill="url(#sample)" stroke="#193449" stroke-width="1.05"/>
   </g>
 </svg>

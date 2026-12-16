@@ -1,10 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Quad Mesh Planarity</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2 14L9.5 9L18.5 13L10.5 19Z" fill="#E0F0FA" stroke="#142F41" stroke-width="1.5" />
-    <path d="M2 14L9.5 9L17 5L10.5 19Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.5" />
-    <path d="M9.5 9L10.5 19" stroke="#142F41" stroke-width="1" />
-    <path d="M20.5 5V13M19.2 5H21.8M19.2 13H21.8" fill="none" stroke="#FF782F" stroke-width="2" />
-    <circle cx="17" cy="5" r="1.7" fill="#FF782F" stroke="#142F41" stroke-width="0.9" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <radialGradient id="deviation" gradientUnits="userSpaceOnUse" cx="16.5" cy="5.1" r="15.9">
+      <stop offset="0%" stop-color="#EC5C2C"/>
+      <stop offset="20%" stop-color="#FFAB36"/>
+      <stop offset="40%" stop-color="#FCEAB4"/>
+      <stop offset="60%" stop-color="#9CDBDE"/>
+      <stop offset="80%" stop-color="#579BCF"/>
+      <stop offset="100%" stop-color="#385E99"/>
+    </radialGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.1 14.25L9.5 8.85L17.3 12.4L10.6 20Z" fill="url(#porcelain)" stroke="#193449" stroke-width="1.02"/>
+    <path d="M2.1 14.25L9.5 8.85L16.9 4.7L10.6 20Z" fill="url(#deviation)" stroke="#193449" stroke-width="1.13"/>
+    <path d="M9.5 8.85L10.6 20" fill="none" stroke="#345C77" stroke-width="0.8"/>
+    <path d="M3.6 14.15L9.8 9.65L15.5 6.3" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M20.4 4.7V13M18.9 4.7H21.9M18.9 13H21.9" fill="none" stroke="#193449" stroke-width="1.8"/>
+    <path d="M20.4 4.7V13M18.9 4.7H21.9M18.9 13H21.9" fill="none" stroke="#FFB448" stroke-width="0.9"/>
+    <circle cx="16.9" cy="4.7" r="1.98" fill="url(#sample)" stroke="#193449" stroke-width="1.05"/>
   </g>
 </svg>

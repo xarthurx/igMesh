@@ -1,13 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>HeatGeo Distance</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.1 14C4 8 9 4.8 13.5 5.2Q20 5.7 21.9 15L19.5 20.4Q11 16.4 4 20Z" fill="#2978B7" stroke="none" stroke-width="1.5" />
-    <ellipse cx="10.5" cy="12" rx="7.35" ry="5.3" fill="#79BFE5" />
-    <ellipse cx="9.4" cy="12.7" rx="5.75" ry="4.6" fill="#FFCE55" />
-    <ellipse cx="8.1" cy="13.4" rx="4.15" ry="3.35" fill="#FF782F" />
-    <path d="M8 12.8Q12.9 5.4 19.5 12.9" stroke="#142F41" fill="none" stroke-width="2.1" />
-    <path d="M8 12.8Q12.9 5.4 19.5 12.9" stroke="#FFFFFF" fill="none" stroke-width="1.1" />
-    <circle cx="7.3" cy="13.6" r="2.1" fill="#ED4B3D" stroke="#142F41" stroke-width="1.05" />
-    <path d="M2.1 14C4 8 9 4.8 13.5 5.2Q20 5.7 21.9 15L19.5 20.4Q11 16.4 4 20Z" fill="none" stroke="#142F41" stroke-width="1.45" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <radialGradient id="distance" gradientUnits="userSpaceOnUse" cx="7.55" cy="13.65" r="15.2">
+      <stop offset="0%" stop-color="#AF232A"/>
+      <stop offset="16%" stop-color="#ED4B27"/>
+      <stop offset="30%" stop-color="#FFA035"/>
+      <stop offset="43%" stop-color="#FFE785"/>
+      <stop offset="53%" stop-color="#EBFAAF"/>
+      <stop offset="64%" stop-color="#78D8CD"/>
+      <stop offset="77%" stop-color="#3F9FD0"/>
+      <stop offset="89%" stop-color="#3268B1"/>
+      <stop offset="100%" stop-color="#263D79"/>
+    </radialGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="2" y1="16" x2="21" y2="16">
+      <stop offset="0%" stop-color="#D88A39"/>
+      <stop offset="20%" stop-color="#D94E2B"/>
+      <stop offset="40%" stop-color="#F98429"/>
+      <stop offset="54%" stop-color="#FFBF56"/>
+      <stop offset="68%" stop-color="#6AC8BA"/>
+      <stop offset="83%" stop-color="#3274A7"/>
+      <stop offset="100%" stop-color="#203967"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M1.95 14.1C3.4 8 8.7 3 14.1 4.1C18.9 5.1 21.4 9.8 22.05 15.2L19.8 20.55Q11.8 16.5 4.3 20Z" fill="url(#distance)"/>
+    <path d="M1.95 14.1C7.2 19.5 15.3 12.1 22.05 15.2L19.8 20.55Q11.8 16.5 4.3 20Z" fill="url(#rim)"/>
+    <path d="M2.45 14.6C7.3 19.25 15.3 12.3 21.4 15.0" fill="none" stroke="#FFFFDD" stroke-width="0.56"/>
+    <path d="M3.5 10C8.6 3.7 15.4 8.3 15.1 14M12.5 4.1Q18.95 7.6 19.25 14.3" fill="none" stroke="#DFF9FF" stroke-width="0.59"/>
+    <path d="M2.9 13.2C4.3 9 9.3 3.1 14.8 5.05" fill="none" stroke="#F4FCFF" stroke-width="0.69"/>
+    <path d="M1.95 14.1C3.4 8 8.7 3 14.1 4.1C18.9 5.1 21.4 9.8 22.05 15.2L19.8 20.55Q11.8 16.5 4.3 20Z" fill="none" stroke="#193449" stroke-width="1.02"/>
+    <path d="M7.5 13.7Q13.3 4.75 19.7 11.7" fill="none" stroke="#193449" stroke-width="1.85"/>
+    <path d="M7.5 13.7Q13.3 4.75 19.7 11.7" fill="none" stroke="#F4FCFF" stroke-width="1.03"/>
+    <circle cx="7.5" cy="13.7" r="2.08" fill="#F4FCFF" stroke="#193449" stroke-width="1.1"/>
+    <circle cx="7.5" cy="13.7" r="1.05" fill="#D5341D"/>
   </g>
 </svg>

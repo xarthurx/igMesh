@@ -1,10 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Remap Faces to Vertices</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="5.8" cy="5.4" r="1.95" fill="#FF782F" stroke="#142F41" stroke-width="1.15" />
-    <circle cx="3.7" cy="18.7" r="1.95" fill="#FF782F" stroke="#142F41" stroke-width="1.15" />
-    <circle cx="9.2" cy="18.7" r="1.95" fill="#FF782F" stroke="#142F41" stroke-width="1.15" />
-    <path d="M14.8 10.5H10.8V8L5.8 12L10.8 16V13.5H14.8Z" fill="#FFCE55" stroke="#142F41" stroke-width="1" />
-    <path d="M14.4 19H22.25L18.35 5.2Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.2" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14.4 19.6L18.26 4.85L22.1 19.6Z" fill="url(#fold)" stroke="#193449" stroke-width="1.08"/>
+    <path d="M15.45 18.6L18.25 7.9" fill="none" stroke="#CCF8FF" stroke-width="0.55"/>
+    <path d="M14.5 10.42H10.55V7.91L5.38 12.05L10.55 16.3V13.74H14.5Z" fill="url(#vector)" stroke="#193449" stroke-width="1.02"/>
+    <path d="M13.69 11.24H9.73L9.73 9.71L6.75 12.1" fill="none" stroke="#C2F6FF" stroke-width="0.53"/>
+    <circle cx="6.7" cy="5.02" r="2.16" fill="url(#sample)" stroke="#193449" stroke-width="1"/>
+    <circle cx="3.91" cy="18.92" r="2.16" fill="url(#sample)" stroke="#193449" stroke-width="1"/>
+    <circle cx="10.47" cy="18.92" r="2.16" fill="url(#sample)" stroke="#193449" stroke-width="1"/>
   </g>
 </svg>

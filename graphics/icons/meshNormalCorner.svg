@@ -1,10 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Corner Normal</title>
-  <g stroke="#142F41" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 13L2.5 15.5L2.5 19L12 21.5Z" fill="#E0F0FA" stroke-width="1.5" />
-    <path d="M12 13L21.5 15.5L21.5 19L12 21.5Z" fill="#79BFE5" stroke-width="1.5" />
-    <path d="M10.9 14L5.85 8.15L4.05 9.75L3.5 2.9L10.5 4.15L8.1 6.2L13.05 12.25Z" fill="#4AA9D9" stroke-width="1" />
-    <path d="M13.1 14L18.15 8.15L19.95 9.75L20.5 2.9L13.5 4.15L15.9 6.2L10.95 12.25Z" fill="#4AA9D9" stroke-width="1" />
-    <circle cx="12" cy="13" r="2.05" fill="#FF782F" stroke="#142F41" stroke-width="1" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.2 14.7L12 12.7L12 21.85L2.2 18.55Z" fill="url(#light)"/>
+    <path d="M21.8 14.7L12 12.7L12 21.85L21.8 18.55Z" fill="url(#fold)"/>
+    <path d="M2.2 14.7L12 21.85L21.8 14.7" fill="none" stroke="#345C77" stroke-width="0.78"/>
+    <path d="M3.5 14.98L11.25 13.65M12.95 13.66L20.75 15.15" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M2.2 14.7L12 12.7L21.8 14.7L21.8 18.55L12 21.85L2.2 18.55ZM12 12.7V21.85" fill="none" stroke="#193449" stroke-width="1.04"/>
+    <path d="M10.93 14L5.8 8.1L4.05 9.65L3.12 2.42L10.3 4.28L7.83 6.39L13 12.2Z" fill="url(#vector)" stroke="#193449" stroke-width="0.98"/>
+    <path d="M13.07 14L18.2 8.1L19.95 9.65L20.88 2.42L13.7 4.28L16.17 6.39L11 12.2Z" fill="url(#vector)" stroke="#193449" stroke-width="0.98"/>
+    <path d="M4.5 7.6L4.02 3.57L8.6 4.68M6.34 7.92L10.15 12.2M15.31 4.82L19.81 3.58M16.7 6.95L12.9 11.25" fill="none" stroke="#C6F3FF" stroke-width="0.55"/>
+    <circle cx="12" cy="13" r="2.23" fill="url(#sample)" stroke="#193449" stroke-width="1.05"/>
   </g>
 </svg>

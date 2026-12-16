@@ -1,11 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Vertex Normal</title>
-  <g stroke="#142F41" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 15L2.5 15L12 10.5Z" fill="#E0F0FA" stroke-width="1.5" />
-    <path d="M12 15L12 10.5L21.5 15Z" fill="#79BFE5" stroke-width="1.5" />
-    <path d="M12 15L21.5 15L12 21Z" fill="#E0F0FA" stroke-width="1.5" />
-    <path d="M12 15L12 21L2.5 15Z" fill="#79BFE5" stroke-width="1.5" />
-    <path d="M10.75 15V7.5H8.75L12 2L15.25 7.5H13.25V15Z" fill="#4AA9D9" stroke-width="1" />
-    <circle cx="12" cy="15" r="2.45" fill="#FF782F" stroke="#142F41" stroke-width="1.1" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#74BDD7"/>
+      <stop offset="50%" stop-color="#3679A8"/>
+      <stop offset="100%" stop-color="#284971"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M1.95 14.9L12 9.95L22.05 14.9L12 21.55Z" fill="url(#light)"/>
+    <path d="M1.95 14.9L12 14.9L12 21.55Z" fill="url(#fold)"/>
+    <path d="M12 14.9L22.05 14.9L12 21.55Z" fill="url(#return)"/>
+    <path d="M2 14.9H22M12 9.95V21.55" fill="none" stroke="#345C77" stroke-width="0.86"/>
+    <path d="M3.4 15.35L11.37 20.55M3.18 15.6L10.9 15.55" fill="none" stroke="#F4FCFF" stroke-width="0.52"/>
+    <path d="M1.95 14.9L12 9.95L22.05 14.9L12 21.55Z" fill="none" stroke="#193449" stroke-width="1.08"/>
+    <path d="M10.65 14.8L10.65 7.9L8.35 7.9L12 1.95L15.65 7.9L13.35 7.9L13.35 14.8Z" fill="url(#vector)" stroke="#193449" stroke-width="1.03"/>
+    <path d="M9.620000000000001 7.17L12 3.32M11.36 8.05V14.0" fill="none" stroke="#C4F4FF" stroke-width="0.59"/>
+    <circle cx="12" cy="14.9" r="2.46" fill="url(#sample)" stroke="#193449" stroke-width="1.1"/>
   </g>
 </svg>

@@ -1,10 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Mesh Closest Point Normal</title>
-  <g stroke="#142F41" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.5 16L16 12.5L21.5 17.5L8 21.5Z" fill="#E0F0FA" stroke-width="1.5" />
-    <path d="M5 8L12 16" fill="none" stroke="#FF782F" stroke-width="1.9" stroke-dasharray="1 2.7" />
-    <path d="M11.75 17V8.5H9.75L13 3L16.25 8.5H14.25V17Z" fill="#4AA9D9" stroke-width="1" />
-    <ellipse cx="13" cy="17" rx="2.6" ry="1.4" fill="#79BFE5" stroke-width="1" />
-    <circle cx="4.5" cy="7.8" r="2.4" fill="#FF782F" stroke-width="1" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <radialGradient id="reference" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F4FCFF"/>
+      <stop offset="100%" stop-color="#B0C8D9"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.05 16L15.95 11.9L21.95 17.1L8 21.6Z" fill="url(#porcelain)" stroke="#193449" stroke-width="1.15"/>
+    <path d="M3.65 16.29L15.65 12.9L20.35 16.86" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M4.05 6.85L5 8M6.65 9.95L7.6 11.1M9.25 13.1L10.2 14.2" fill="none" stroke="#BC402A" stroke-width="1.53"/>
+    <circle cx="4.6" cy="7.55" r="2.6" fill="url(#sample)" stroke="#193449" stroke-width="1.05"/>
+    <path d="M11.65 16.35L11.65 7.9L9.35 7.9L13 1.95L16.65 7.9L14.35 7.9L14.35 16.35Z" fill="url(#vector)" stroke="#193449" stroke-width="1.03"/>
+    <path d="M10.620000000000001 7.17L13 3.32M12.36 8.05V15.55" fill="none" stroke="#C4F4FF" stroke-width="0.59"/>
+    <ellipse cx="13" cy="16.42" rx="2.76" ry="1.62" fill="url(#reference)" stroke="#193449" stroke-width="1.05"/>
   </g>
 </svg>

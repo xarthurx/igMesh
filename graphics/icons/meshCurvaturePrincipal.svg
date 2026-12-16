@@ -1,11 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Principal Curvature</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 7Q12 4.5 20 7L19 18Q12 20.5 5 18Z" fill="#E0F0FA" stroke="#142F41" stroke-width="1.5" />
-    <path d="M3.5 12Q12 8 18 12.5M13 20.5Q10 14 12 7.2" fill="none" stroke="#142F41" stroke-width="3.2" />
-    <path d="M3.5 12Q12 8 18 12.5" fill="none" stroke="#FF782F" stroke-width="2" />
-    <path d="M13 20.5Q10 14 12 7.2" fill="none" stroke="#4AA9D9" stroke-width="2" />
-    <path d="M22 15.7L15.2 14.5L19.15 9.7Z" fill="#FF782F" stroke="#142F41" stroke-width="1.05" />
-    <path d="M13 1.95L15 8.4L8.85 6.95Z" fill="#4AA9D9" stroke="#142F41" stroke-width="1.05" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <radialGradient id="curvature" gradientUnits="userSpaceOnUse" cx="12" cy="9.25" r="11">
+      <stop offset="0%" stop-color="#FBF2CA"/>
+      <stop offset="25%" stop-color="#E6F6F2"/>
+      <stop offset="63%" stop-color="#9AC8DF"/>
+      <stop offset="85%" stop-color="#6194C9"/>
+      <stop offset="100%" stop-color="#3E659F"/>
+    </radialGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M3.4 8C9 5 16 4.7 20.2 6.8L19.25 18.55Q12 20.55 4.2 17.5Z" fill="url(#curvature)" stroke="#193449" stroke-width="1.1"/>
+    <path d="M4.2 8.6Q11.4 4.9 19.25 7.2M4.55 8.6L5 16.85" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M3.9 14.6Q12 11 19.45 16.3M8.45 6.35Q6.5 11.25 8.4 18.7" fill="none" stroke="#345C77" stroke-width="0.65"/>
+    <path d="M12.9 20.7Q9.65 13.35 12.4 6.2" fill="none" stroke="#193449" stroke-width="3.08"/>
+    <path d="M12.9 20.7Q9.65 13.35 12.4 6.2" fill="none" stroke="url(#vector)" stroke-width="1.86"/>
+    <path d="M13.75 2.1L15.45 8.2L9 6.2Z" fill="url(#vector)" stroke="#193449" stroke-width="0.9"/>
+    <path d="M3.05 12.7Q10.65 7.85 18.65 12.35" fill="none" stroke="#193449" stroke-width="3.08"/>
+    <path d="M3.05 12.7Q10.65 7.85 18.65 12.35" fill="none" stroke="url(#copper)" stroke-width="1.86"/>
+    <path d="M21.45 15.1L15.4 14.45L18.85 9.45Z" fill="url(#copper)" stroke="#193449" stroke-width="0.9"/>
+    <path d="M3.15 12.05Q9 8.4 15.35 10.53" fill="none" stroke="#FFF1A7" stroke-width="0.48"/>
   </g>
 </svg>

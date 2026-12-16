@@ -1,8 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Save TriMesh</title>
-  <g stroke="#142F41" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.5 21L7.25 13H16.75L21.5 21Z" fill="#E0F0FA" />
-    <path d="M7.25 13H16.75L12 21Z" fill="#79BFE5" />
-    <path d="M12 2.5L17 7.5H14V12H10V7.5H7Z" fill="#FF782F" stroke-width="1.2" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#74BDD7"/>
+      <stop offset="50%" stop-color="#3679A8"/>
+      <stop offset="100%" stop-color="#284971"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.25 21L7.45 13.85L16.6 13.85L21.75 21Z" fill="url(#porcelain)"/>
+    <path d="M12 21L16.6 13.85L21.75 21Z" fill="url(#fold)"/>
+    <path d="M7.45 13.85L16.6 13.85L12 21Z" fill="url(#return)"/>
+    <path d="M7.45 13.85L12 21L16.6 13.85" fill="none" stroke="#193449" stroke-width="0.84"/>
+    <path d="M3.65 20.2L7.46 14.98M9.1 14.65H15.05M16.5 15.1L20.1 20.15" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M2.25 21L7.45 13.85L16.6 13.85L21.75 21Z" fill="none" stroke="#193449" stroke-width="1.12"/>
+    <path d="M9.75 11.95H14.25V7.35H17.4L12 1.95L6.6 7.35H9.75Z" fill="url(#copper)" stroke="#193449" stroke-width="1.08"/>
+    <path d="M10.52 11.05V6.58H8.65L11.98 3.2" fill="none" stroke="#FFF1BE" stroke-width="0.62"/>
   </g>
 </svg>

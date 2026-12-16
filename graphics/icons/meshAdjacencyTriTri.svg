@@ -1,7 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Triangle-Triangle Adjacency</title>
-  <g stroke="#142F41" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 4.5L12 6.5L21 4.5L17 14.5L12 21L7 14.5Z" fill="#79BFE5" />
-    <path d="M12 6.5L17 14.5H7Z" fill="#FF782F" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#74BDD7"/>
+      <stop offset="50%" stop-color="#3679A8"/>
+      <stop offset="100%" stop-color="#284971"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2.1 4.35L12 6.75L21.9 4.35L17.15 14.65L12 21.5L6.85 14.65Z" fill="url(#fold)"/>
+    <path d="M2.1 4.35L12 6.75L6.85 14.65Z" fill="url(#porcelain)"/>
+    <path d="M6.85 14.65H17.15L12 21.5Z" fill="url(#return)"/>
+    <path d="M12 6.75L17.15 14.65H6.85Z" fill="url(#copper)" stroke="#193449" stroke-width="1.01"/>
+    <path d="M3.56 5.45L10.5 7.05M13.65 7.05L20.48 5.45M8.58 15.5L15.3 15.5" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M2.1 4.35L12 6.75L21.9 4.35L17.15 14.65L12 21.5L6.85 14.65Z" fill="none" stroke="#193449" stroke-width="1.13"/>
   </g>
 </svg>

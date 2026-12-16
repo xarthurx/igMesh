@@ -1,8 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Boundary Edge</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 6L11 3L19 5L21 13L15 20.5L6 19L3 12Z" fill="#E0F0FA" />
-    <path d="M11.5 11.5L4 6M11.5 11.5L11 3M11.5 11.5L19 5M11.5 11.5L21 13M11.5 11.5L15 20.5M11.5 11.5L6 19M11.5 11.5L3 12" fill="none" stroke="#142F41" stroke-width="1.1" />
-    <path d="M4 6L11 3L19 5L21 13L15 20.5L6 19L3 12Z" fill="none" stroke="#FF782F" stroke-width="2.5" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#F9FEFF"/>
+      <stop offset="35%" stop-color="#DAF0F6"/>
+      <stop offset="78%" stop-color="#97BED9"/>
+      <stop offset="100%" stop-color="#6A95B9"/>
+    </linearGradient>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#C0E9F5"/>
+      <stop offset="47%" stop-color="#7EB6DA"/>
+      <stop offset="100%" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#74BDD7"/>
+      <stop offset="50%" stop-color="#3679A8"/>
+      <stop offset="100%" stop-color="#284971"/>
+    </linearGradient>
+    <linearGradient id="boundary" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="17" y2="20">
+      <stop offset="0%" stop-color="#FFE49B"/>
+      <stop offset="33.3333%" stop-color="#FFA93B"/>
+      <stop offset="66.6667%" stop-color="#FB7834"/>
+      <stop offset="100%" stop-color="#C54425"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="url(#porcelain)"/>
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L10.95 11.95Z" fill="url(#light)"/>
+    <path d="M10.95 11.95L20.45 12.6L15.55 19.95L8.3 19.16Z" fill="url(#fold)"/>
+    <path d="M3.66 13.05L10.95 11.95L8.3 19.16Z" fill="url(#return)"/>
+    <path d="M10.95 11.95L4.6 6.8M10.95 11.95L11 3.65M10.95 11.95L18.1 5.4M10.95 11.95L20.45 12.6M10.95 11.95L15.55 19.95M10.95 11.95L8.3 19.16M10.95 11.95L3.66 13.05" fill="none" stroke="#345C77" stroke-width="0.88"/>
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="#193449" stroke-width="3.05"/>
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="url(#boundary)" stroke-width="1.82"/>
   </g>
 </svg>

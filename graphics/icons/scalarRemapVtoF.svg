@@ -1,10 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Remap Vertices to Faces</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="5.8" cy="5.4" r="1.95" fill="#79BFE5" stroke="#142F41" stroke-width="1.15" />
-    <circle cx="3.7" cy="18.7" r="1.95" fill="#79BFE5" stroke="#142F41" stroke-width="1.15" />
-    <circle cx="9.2" cy="18.7" r="1.95" fill="#79BFE5" stroke="#142F41" stroke-width="1.15" />
-    <path d="M6 10.5H10V8L15 12L10 16V13.5H6Z" fill="#FFCE55" stroke="#142F41" stroke-width="1" />
-    <path d="M14.4 19H22.25L18.35 5.2Z" fill="#FF782F" stroke="#142F41" stroke-width="1.2" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <radialGradient id="node" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="33.3333%" stop-color="#CDF4FF"/>
+      <stop offset="72%" stop-color="#82C7ED"/>
+      <stop offset="100%" stop-color="#497BBA"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14.4 19.6L18.26 4.85L22.1 19.6Z" fill="url(#copper)" stroke="#193449" stroke-width="1.08"/>
+    <path d="M15.45 18.6L18.25 7.9" fill="none" stroke="#FFF7CE" stroke-width="0.55"/>
+    <path d="M5.62 10.42H10V7.91L15.13 12.05L10 16.3V13.74H5.62Z" fill="url(#vector)" stroke="#193449" stroke-width="1.02"/>
+    <path d="M6.6 11.24H10.78L10.74 9.71L13.8 12.08" fill="none" stroke="#C2F6FF" stroke-width="0.53"/>
+    <circle cx="6.7" cy="5.02" r="2.16" fill="url(#node)" stroke="#193449" stroke-width="1"/>
+    <circle cx="3.91" cy="18.92" r="2.16" fill="url(#node)" stroke="#193449" stroke-width="1"/>
+    <circle cx="10.47" cy="18.92" r="2.16" fill="url(#node)" stroke="#193449" stroke-width="1"/>
   </g>
 </svg>

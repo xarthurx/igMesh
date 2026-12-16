@@ -1,12 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="geometricPrecision">
-  <title>Winding Number</title>
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="11" cy="13" r="6.6" fill="#E0F0FA" />
-    <path d="M11 13L16.5 9L16.35 18.45Z" fill="#79BFE5" />
-    <path d="M12.5 5.1C19.7 7.8 22.1 15.1 16.35 18.45L11.3 21C5.8 22 2.4 17.4 4.35 10.2" fill="none" stroke="#142F41" stroke-width="3.6" />
-    <path d="M12.5 5.1C19.7 7.8 22.1 15.1 16.35 18.45L11.3 21C5.8 22 2.4 17.4 4.35 10.2" fill="none" stroke="#4AA9D9" stroke-width="2.25" />
-    <path d="M8.6 4.2L1.9 8L7.9 11.2Z" fill="#79BFE5" stroke="#142F41" stroke-width="1.1" />
-    <circle cx="11" cy="13" r="2.7" fill="#FF782F" stroke="#142F41" stroke-width="1.25" />
-    <circle cx="19.75" cy="4.15" r="2.1" fill="#FFFFFF" stroke="#142F41" stroke-width="1.35" />
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <radialGradient id="winding" gradientUnits="userSpaceOnUse" cx="8.3" cy="12.45" r="11.5">
+      <stop offset="0%" stop-color="#FFF7D8"/>
+      <stop offset="29%" stop-color="#FFD270"/>
+      <stop offset="54%" stop-color="#FFA157"/>
+      <stop offset="78%" stop-color="#EAF1BE"/>
+      <stop offset="95%" stop-color="#78D4D7"/>
+      <stop offset="100%" stop-color="#4099D1"/>
+    </radialGradient>
+    <linearGradient id="angle" gradientUnits="userSpaceOnUse" x1="11" y1="13" x2="19" y2="14">
+      <stop offset="0%" stop-color="#F4FAEB"/>
+      <stop offset="50%" stop-color="#9AE3D1"/>
+      <stop offset="100%" stop-color="#4ABBCD"/>
+    </linearGradient>
+    <linearGradient id="orientation" gradientUnits="userSpaceOnUse" x1="4" y1="5" x2="17" y2="21">
+      <stop offset="0%" stop-color="#8EE1F6"/>
+      <stop offset="31%" stop-color="#47B6DD"/>
+      <stop offset="68%" stop-color="#2B96CF"/>
+      <stop offset="100%" stop-color="#2B6BB3"/>
+    </linearGradient>
+    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#95E7FF"/>
+      <stop offset="35%" stop-color="#41BBE7"/>
+      <stop offset="72%" stop-color="#2176BE"/>
+      <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFF7C0"/>
+      <stop offset="31%" stop-color="#FFC25B"/>
+      <stop offset="73%" stop-color="#F97934"/>
+      <stop offset="100%" stop-color="#BD3926"/>
+    </radialGradient>
+    <radialGradient id="reference" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F4FCFF"/>
+      <stop offset="100%" stop-color="#B0C8D9"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4.45 9.8C5.7 6.3 10.3 4.65 12.5 5.1C19.7 7.8 22.1 15.1 16.35 18.45L11.3 21C5.8 22 2.4 17.4 4.45 9.8Z" fill="url(#winding)"/>
+    <path d="M11 13L16.85 8.9Q20 14.8 16.35 18.45Z" fill="url(#angle)"/>
+    <path d="M16.85 8.9L11 13L16.35 18.45" fill="none" stroke="#345C77" stroke-width="0.95"/>
+    <path d="M14.45 10.65Q16 13 14.15 15.95" fill="none" stroke="#193449" stroke-width="0.77"/>
+    <path d="M12.5 5.1C19.7 7.8 22.1 15.1 16.35 18.45L11.3 21C5.8 22 2.4 17.4 4.35 10.2" fill="none" stroke="#193449" stroke-width="3.36"/>
+    <path d="M12.5 5.1C19.7 7.8 22.1 15.1 16.35 18.45L11.3 21C5.8 22 2.4 17.4 4.35 10.2" fill="none" stroke="url(#orientation)" stroke-width="2.14"/>
+    <path d="M8.65 3.94L1.9 8L8.08 11.12Z" fill="url(#vector)" stroke="#193449" stroke-width="1.03"/>
+    <path d="M3.55 7.91L7.67 5.45M4.42 10.7C2.88 17.5 5.75 21.85 11.1 21.35" fill="none" stroke="#B3F3FF" stroke-width="0.47"/>
+    <circle cx="11" cy="13" r="2.55" fill="url(#sample)" stroke="#193449" stroke-width="1.09"/>
+    <circle cx="19.74" cy="4.12" r="2.07" fill="url(#reference)" stroke="#193449" stroke-width="1.22"/>
   </g>
 </svg>
