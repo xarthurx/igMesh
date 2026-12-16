@@ -21,11 +21,11 @@
       <stop offset="50%" stop-color="#3679A8"/>
       <stop offset="100%" stop-color="#284971"/>
     </linearGradient>
-    <linearGradient id="boundary" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="17" y2="20">
-      <stop offset="0%" stop-color="#FFE49B"/>
-      <stop offset="33.3333%" stop-color="#FFA93B"/>
-      <stop offset="66.6667%" stop-color="#FB7834"/>
-      <stop offset="100%" stop-color="#C54425"/>
+    <linearGradient id="coral" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFAE68"/>
+      <stop offset="44%" stop-color="#F55831"/>
+      <stop offset="93%" stop-color="#D72D1F"/>
+      <stop offset="100%" stop-color="#B6221C"/>
     </linearGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
@@ -34,7 +34,8 @@
     <path d="M10.95 11.95L20.45 12.6L15.55 19.95L8.3 19.16Z" fill="url(#fold)"/>
     <path d="M3.66 13.05L10.95 11.95L8.3 19.16Z" fill="url(#return)"/>
     <path d="M10.95 11.95L4.6 6.8M10.95 11.95L11 3.65M10.95 11.95L18.1 5.4M10.95 11.95L20.45 12.6M10.95 11.95L15.55 19.95M10.95 11.95L8.3 19.16M10.95 11.95L3.66 13.05" fill="none" stroke="#345C77" stroke-width="0.88"/>
-    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="#193449" stroke-width="3.05"/>
-    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="url(#boundary)" stroke-width="1.82"/>
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="#193449" stroke-width="3.36"/>
+    <path d="M4.6 6.8L11 3.65L18.1 5.4L20.45 12.6L15.55 19.95L8.3 19.16L3.66 13.05Z" fill="none" stroke="url(#coral)" stroke-width="2.03"/>
+    <path d="M5.13 7.12L11.12 4.23L17.72 5.85" fill="none" stroke="#FFDBB8" stroke-width="0.52"/>
   </g>
 </svg>

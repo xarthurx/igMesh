@@ -1,36 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
   <defs>
-    <radialGradient id="distance" gradientUnits="userSpaceOnUse" cx="7.55" cy="13.65" r="15.2">
-      <stop offset="0%" stop-color="#AF232A"/>
-      <stop offset="16%" stop-color="#ED4B27"/>
-      <stop offset="30%" stop-color="#FFA035"/>
-      <stop offset="43%" stop-color="#FFE785"/>
-      <stop offset="53%" stop-color="#EBFAAF"/>
-      <stop offset="64%" stop-color="#78D8CD"/>
-      <stop offset="77%" stop-color="#3F9FD0"/>
-      <stop offset="89%" stop-color="#3268B1"/>
-      <stop offset="100%" stop-color="#263D79"/>
-    </radialGradient>
-    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="2" y1="16" x2="21" y2="16">
-      <stop offset="0%" stop-color="#D88A39"/>
-      <stop offset="20%" stop-color="#D94E2B"/>
-      <stop offset="40%" stop-color="#F98429"/>
-      <stop offset="54%" stop-color="#FFBF56"/>
-      <stop offset="68%" stop-color="#6AC8BA"/>
-      <stop offset="83%" stop-color="#3274A7"/>
-      <stop offset="100%" stop-color="#203967"/>
+    <linearGradient id="ear" gradientUnits="userSpaceOnUse" x1="6.6" y1="2.2" x2="7.9" y2="7.9">
+      <stop offset="0%" stop-color="#A7E5F5"/>
+      <stop offset="39%" stop-color="#5893C4"/>
+      <stop offset="89%" stop-color="#3A6693"/>
+      <stop offset="100%" stop-color="#284369"/>
     </linearGradient>
+    <radialGradient id="distance" gradientUnits="userSpaceOnUse" cx="8.5" cy="14.5" r="10.62" gradientTransform="translate(8.5 14.5) scale(1 0.952) translate(-8.5 -14.5)">
+      <stop offset="0%" stop-color="#992324"/>
+      <stop offset="16%" stop-color="#DA3622"/>
+      <stop offset="28%" stop-color="#F57224"/>
+      <stop offset="41%" stop-color="#FFAF36"/>
+      <stop offset="49%" stop-color="#FFE174"/>
+      <stop offset="60%" stop-color="#E4F7CE"/>
+      <stop offset="71%" stop-color="#70C8D4"/>
+      <stop offset="86%" stop-color="#418BC3"/>
+      <stop offset="100%" stop-color="#2C5588"/>
+    </radialGradient>
+    <radialGradient id="second" gradientUnits="userSpaceOnUse" cx="18.28" cy="17.34" r="8.7" gradientTransform="translate(18.28 17.34) scale(1 0.956) translate(-18.28 -17.34)">
+      <stop offset="0%" stop-color="#AA241D"/>
+      <stop offset="20%" stop-color="#EC4E20"/>
+      <stop offset="36%" stop-color="#FF892C"/>
+      <stop offset="52%" stop-color="#FFBB46"/>
+      <stop offset="62%" stop-color="#FFE882"/>
+      <stop offset="78%" stop-color="#B8EAD4" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#3884AE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="form" gradientUnits="userSpaceOnUse" x1="9.4" y1="3.55" x2="12.2" y2="21.66">
+      <stop offset="0%" stop-color="#ABCFFF" stop-opacity="0.23"/>
+      <stop offset="30%" stop-color="#415F80" stop-opacity="0"/>
+      <stop offset="59%" stop-color="#1F5098" stop-opacity="0"/>
+      <stop offset="79%" stop-color="#0D3251" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#162338" stop-opacity="0.40"/>
+    </linearGradient>
+    <radialGradient id="gloss" gradientUnits="userSpaceOnUse" cx="12.9" cy="9.9" r="4.52" gradientTransform="translate(12.9 9.9) scale(1 0.73) translate(-12.9 -9.9)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.43"/>
+      <stop offset="61%" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M1.95 14.1C3.4 8 8.7 3 14.1 4.1C18.9 5.1 21.4 9.8 22.05 15.2L19.8 20.55Q11.8 16.5 4.3 20Z" fill="url(#distance)"/>
-    <path d="M1.95 14.1C7.2 19.5 15.3 12.1 22.05 15.2L19.8 20.55Q11.8 16.5 4.3 20Z" fill="url(#rim)"/>
-    <path d="M2.45 14.6C7.3 19.25 15.3 12.3 21.4 15.0" fill="none" stroke="#FFFFDD" stroke-width="0.56"/>
-    <path d="M3.5 10C8.6 3.7 15.4 8.3 15.1 14M12.5 4.1Q18.95 7.6 19.25 14.3" fill="none" stroke="#DFF9FF" stroke-width="0.59"/>
-    <path d="M2.9 13.2C4.3 9 9.3 3.1 14.8 5.05" fill="none" stroke="#F4FCFF" stroke-width="0.69"/>
-    <path d="M1.95 14.1C3.4 8 8.7 3 14.1 4.1C18.9 5.1 21.4 9.8 22.05 15.2L19.8 20.55Q11.8 16.5 4.3 20Z" fill="none" stroke="#193449" stroke-width="1.02"/>
-    <path d="M7.5 13.7Q13.3 4.75 19.7 11.7" fill="none" stroke="#193449" stroke-width="1.85"/>
-    <path d="M7.5 13.7Q13.3 4.75 19.7 11.7" fill="none" stroke="#F4FCFF" stroke-width="1.03"/>
-    <circle cx="7.5" cy="13.7" r="2.08" fill="#F4FCFF" stroke="#193449" stroke-width="1.1"/>
-    <circle cx="7.5" cy="13.7" r="1.05" fill="#D5341D"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.37 6.92C6.01 5.39 6.72 1.91 8.07 1.91C9.43 1.91 9.35 4.59 8.51 6.66Z" fill="none" stroke="#F5FCFF" stroke-width="1.62" opacity="0.95"/>
+    <path d="M1.94 10.86Q2.56 7.89 4.42 6.83Q5.69 6.08 7.68 6.32C9.32 4.19 13.65 1.1 14.82 2.55C15.96 3.98 12.62 6.2 9.78 7.57L10.59 9.21C15.92 7.03 20.03 10.77 20.47 15.51C22.59 15.22 22.56 18.12 20.49 19.09C18.53 21.16 16.47 21.57 12.45 21.57H5.05Q5.32 20.07 7.72 19.41C7.41 18.85 6.61 18.5 5.43 17.36Q3.32 15.25 4.6 12.67Q1.49 12.82 1.94 10.86Z" fill="none" stroke="#F5FCFF" stroke-width="1.62" opacity="0.93"/>
+    <path d="M6.37 6.92C6.01 5.39 6.72 1.91 8.07 1.91C9.43 1.91 9.35 4.59 8.51 6.66Z" fill="url(#ear)" stroke="#193449" stroke-width="0.96"/>
+    <path d="M1.94 10.86Q2.56 7.89 4.42 6.83Q5.69 6.08 7.68 6.32C9.32 4.19 13.65 1.1 14.82 2.55C15.96 3.98 12.62 6.2 9.78 7.57L10.59 9.21C15.92 7.03 20.03 10.77 20.47 15.51C22.59 15.22 22.56 18.12 20.49 19.09C18.53 21.16 16.47 21.57 12.45 21.57H5.05Q5.32 20.07 7.72 19.41C7.41 18.85 6.61 18.5 5.43 17.36Q3.32 15.25 4.6 12.67Q1.49 12.82 1.94 10.86Z" fill="url(#distance)"/>
+    <path d="M1.94 10.86Q2.56 7.89 4.42 6.83Q5.69 6.08 7.68 6.32C9.32 4.19 13.65 1.1 14.82 2.55C15.96 3.98 12.62 6.2 9.78 7.57L10.59 9.21C15.92 7.03 20.03 10.77 20.47 15.51C22.59 15.22 22.56 18.12 20.49 19.09C18.53 21.16 16.47 21.57 12.45 21.57H5.05Q5.32 20.07 7.72 19.41C7.41 18.85 6.61 18.5 5.43 17.36Q3.32 15.25 4.6 12.67Q1.49 12.82 1.94 10.86Z" fill="url(#second)"/>
+    <path d="M1.94 10.86Q2.56 7.89 4.42 6.83Q5.69 6.08 7.68 6.32C9.32 4.19 13.65 1.1 14.82 2.55C15.96 3.98 12.62 6.2 9.78 7.57L10.59 9.21C15.92 7.03 20.03 10.77 20.47 15.51C22.59 15.22 22.56 18.12 20.49 19.09C18.53 21.16 16.47 21.57 12.45 21.57H5.05Q5.32 20.07 7.72 19.41C7.41 18.85 6.61 18.5 5.43 17.36Q3.32 15.25 4.6 12.67Q1.49 12.82 1.94 10.86Z" fill="url(#form)"/>
+    <path d="M1.94 10.86Q2.56 7.89 4.42 6.83Q5.69 6.08 7.68 6.32C9.32 4.19 13.65 1.1 14.82 2.55C15.96 3.98 12.62 6.2 9.78 7.57L10.59 9.21C15.92 7.03 20.03 10.77 20.47 15.51C22.59 15.22 22.56 18.12 20.49 19.09C18.53 21.16 16.47 21.57 12.45 21.57H5.05Q5.32 20.07 7.72 19.41C7.41 18.85 6.61 18.5 5.43 17.36Q3.32 15.25 4.6 12.67Q1.49 12.82 1.94 10.86Z" fill="url(#gloss)"/>
+    <path d="M4.6 12.67Q6.88 12.51 8.17 11.01Q7.74 12.91 4.17 14.19Z" fill="#1B3C52" opacity="0.21"/>
+    <path d="M9.78 7.57Q10.33 8.29 10.59 9.21L11.94 8.79Q10.36 8.4 9.78 7.57Z" fill="#122E53" opacity="0.25"/>
+    <path d="M4.66 12.51C7.33 8.18 14.48 11.68 12.19 16.43C11.11 18.53 9.69 18.8 7.52 19.13M14.85 21.33C12.18 17.86 15.33 12.3 20.04 13.36" fill="none" stroke="#FFFEDE" stroke-width="0.68" opacity="0.93"/>
+    <path d="M3.05 10.26Q4.22 6.75 7.88 7.15C9.35 5.84 11.95 3.45 13.64 3.19M11.13 9.94C14.33 8.82 17.43 10.09 18.82 13.28" fill="none" stroke="#F4FCFF" stroke-width="0.59" opacity="0.91"/>
+    <path d="M6.56 20.72H12.98Q16.7 20.76 18.65 19.3" fill="none" stroke="#FFE3B8" stroke-width="0.45" opacity="0.61"/>
+    <path d="M1.94 10.86Q2.56 7.89 4.42 6.83Q5.69 6.08 7.68 6.32C9.32 4.19 13.65 1.1 14.82 2.55C15.96 3.98 12.62 6.2 9.78 7.57L10.59 9.21C15.92 7.03 20.03 10.77 20.47 15.51C22.59 15.22 22.56 18.12 20.49 19.09C18.53 21.16 16.47 21.57 12.45 21.57H5.05Q5.32 20.07 7.72 19.41C7.41 18.85 6.61 18.5 5.43 17.36Q3.32 15.25 4.6 12.67Q1.49 12.82 1.94 10.86Z" fill="none" stroke="#193449" stroke-width="1.04"/>
+    <circle cx="5.28" cy="9.56" r="0.88" fill="#193449"/>
+    <circle cx="8.5" cy="14.5" r="1.93" fill="#F4FCFF" stroke="#193449" stroke-width="0.79"/>
+    <circle cx="8.5" cy="14.5" r="0.985" fill="#D3361D"/>
+    <circle cx="18.28" cy="17.34" r="1.79" fill="#F4FCFF" stroke="#193449" stroke-width="0.79"/>
+    <circle cx="18.28" cy="17.34" r="0.887" fill="#D3361D"/>
   </g>
 </svg>

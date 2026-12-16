@@ -13,17 +13,23 @@
     </radialGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M2 14.85L12 10.05L22 14.85L12 21.55Z" fill="none" stroke="#EDF8FF" stroke-width="1.63" opacity="0.62"/>
+    <path d="M21.4 20.3L15.4 19.95L18.37 15.55Z" fill="none" stroke="#EDF8FF" stroke-width="1.37" opacity="0.62"/>
+    <path d="M2.6 20.3L5.62 15.55L8.6 19.95Z" fill="none" stroke="#EDF8FF" stroke-width="1.37" opacity="0.62"/>
+    <path d="M12 15.05V6.23" fill="none" stroke="#EDF8FF" stroke-width="3.03" opacity="0.62"/>
+    <path d="M12 2.0L14.93 7.6H9.07Z" fill="none" stroke="#EDF8FF" stroke-width="1.37" opacity="0.62"/>
     <path d="M2 14.85L12 10.05L22 14.85L12 21.55Z" fill="url(#porcelain)" stroke="#193449" stroke-width="1.05"/>
     <path d="M3.52 14.98L11.9 11L20.4 14.96" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
+    <path d="M7.12 12.37L17.08 18.24M6.99 18.23L16.88 12.37" fill="none" stroke="#345C77" stroke-width="0.74"/>
     <path d="M12 15.05L17.78 18.05" fill="none" stroke="#193449" stroke-width="2.45"/>
-    <path d="M12 15.05L17.78 18.05" fill="none" stroke="#DB4573" stroke-width="1.7"/>
-    <path d="M21.4 20.3L15.4 19.95L18.37 15.55Z" fill="#DB4573" stroke="#193449" stroke-width="0.79"/>
+    <path d="M12 15.05L17.78 18.05" fill="none" stroke="#DF3D7A" stroke-width="1.7"/>
+    <path d="M21.4 20.3L15.4 19.95L18.37 15.55Z" fill="#DF3D7A" stroke="#193449" stroke-width="0.79"/>
     <path d="M12 15.05L6.25 18.05" fill="none" stroke="#193449" stroke-width="2.45"/>
-    <path d="M12 15.05L6.25 18.05" fill="none" stroke="#1AA977" stroke-width="1.7"/>
-    <path d="M2.6 20.3L5.62 15.55L8.6 19.95Z" fill="#1AA977" stroke="#193449" stroke-width="0.79"/>
+    <path d="M12 15.05L6.25 18.05" fill="none" stroke="#27B57B" stroke-width="1.7"/>
+    <path d="M2.6 20.3L5.62 15.55L8.6 19.95Z" fill="#27B57B" stroke="#193449" stroke-width="0.79"/>
     <path d="M12 15.05V6.23" fill="none" stroke="#193449" stroke-width="2.45"/>
-    <path d="M12 15.05V6.23" fill="none" stroke="#26A7DA" stroke-width="1.7"/>
-    <path d="M12 2.0L14.93 7.6H9.07Z" fill="#26A7DA" stroke="#193449" stroke-width="0.79"/>
-    <circle cx="12" cy="15.05" r="1.57" fill="url(#reference)" stroke="#193449" stroke-width="0.98"/>
+    <path d="M12 15.05V6.23" fill="none" stroke="#1AA9E8" stroke-width="1.7"/>
+    <path d="M12 2.0L14.93 7.6H9.07Z" fill="#1AA9E8" stroke="#193449" stroke-width="0.79"/>
+    <circle cx="12" cy="15.05" r="1.87" fill="url(#reference)" stroke="#193449" stroke-width="1.05"/>
   </g>
 </svg>

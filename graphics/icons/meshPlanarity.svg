@@ -22,6 +22,11 @@
       <stop offset="55%" stop-color="#72A9D0"/>
       <stop offset="100%" stop-color="#3C6A9A"/>
     </linearGradient>
+    <radialGradient id="reference" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F4FCFF"/>
+      <stop offset="100%" stop-color="#B0C8D9"/>
+    </radialGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
     <path d="M5.45 4.05L11.85 5.3L10.35 10.3L3.65 11.18Z" fill="url(#porcelain)"/>
@@ -31,8 +36,8 @@
     <path d="M3.65 11.18L10.35 10.3L16.5 10.2" fill="none" stroke="#193449" stroke-width="0.89"/>
     <path d="M11.85 5.3L10.35 10.3L8.7 21.25" fill="none" stroke="#193449" stroke-width="0.89"/>
     <path d="M5.45 4.05L11.85 5.3L18.55 2.2L16.5 10.2L15 18.85L8.7 21.25L2.05 18.4L3.65 11.18Z" fill="none" stroke="#193449" stroke-width="1.13"/>
-    <path d="M6 4.95L11.85 6.2L17.7 3.45" fill="none" stroke="#FFF9E6" stroke-width="0.5"/>
-    <path d="M20.5 7.5V16.5M19.1 7.5H21.9M19.1 16.5H21.9" fill="none" stroke="#193449" stroke-width="1.85"/>
-    <path d="M20.5 7.5V16.5M19.1 7.5H21.9M19.1 16.5H21.9" fill="none" stroke="#FFBC57" stroke-width="0.86"/>
+    <circle cx="10.35" cy="10.3" r="1.26" fill="url(#reference)" stroke="#193449" stroke-width="0.94"/>
+    <path d="M20.35 6.65V17.49M18.91 6.65H21.79M18.91 17.49H21.79" fill="none" stroke="#FFFFFF" stroke-width="2.37" opacity="0.96"/>
+    <path d="M20.35 6.65V17.49M18.91 6.65H21.79M18.91 17.49H21.79" fill="none" stroke="#E43D22" stroke-width="1.61"/>
   </g>
 </svg>

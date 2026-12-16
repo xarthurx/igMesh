@@ -5,26 +5,24 @@
       <stop offset="47%" stop-color="#7EB6DA"/>
       <stop offset="100%" stop-color="#366994"/>
     </linearGradient>
-    <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
-      <stop offset="0%" stop-color="#95E7FF"/>
-      <stop offset="35%" stop-color="#41BBE7"/>
-      <stop offset="72%" stop-color="#2176BE"/>
-      <stop offset="100%" stop-color="#284984"/>
+    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFE3A0"/>
+      <stop offset="27%" stop-color="#FFBB58"/>
+      <stop offset="63%" stop-color="#F87B35"/>
+      <stop offset="100%" stop-color="#C5442F"/>
     </linearGradient>
-    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
-      <stop offset="0%" stop-color="#FFF7C0"/>
-      <stop offset="31%" stop-color="#FFC25B"/>
-      <stop offset="73%" stop-color="#F97934"/>
-      <stop offset="100%" stop-color="#BD3926"/>
-    </radialGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M14.4 19.6L18.26 4.85L22.1 19.6Z" fill="url(#fold)" stroke="#193449" stroke-width="1.08"/>
-    <path d="M15.45 18.6L18.25 7.9" fill="none" stroke="#CCF8FF" stroke-width="0.55"/>
-    <path d="M14.5 10.42H10.55V7.91L5.38 12.05L10.55 16.3V13.74H14.5Z" fill="url(#vector)" stroke="#193449" stroke-width="1.02"/>
-    <path d="M13.69 11.24H9.73L9.73 9.71L6.75 12.1" fill="none" stroke="#C2F6FF" stroke-width="0.53"/>
-    <circle cx="6.7" cy="5.02" r="2.16" fill="url(#sample)" stroke="#193449" stroke-width="1"/>
-    <circle cx="3.91" cy="18.92" r="2.16" fill="url(#sample)" stroke="#193449" stroke-width="1"/>
-    <circle cx="10.47" cy="18.92" r="2.16" fill="url(#sample)" stroke="#193449" stroke-width="1"/>
+    <path d="M13.29 19.86L18.13 4.22L22.03 19.86Z" fill="none" stroke="#EDF8FF" stroke-width="1.7" opacity="0.62"/>
+    <circle cx="6.72" cy="4.62" r="2.29" fill="none" stroke="#EDF8FF" stroke-width="1.64" opacity="0.62"/>
+    <circle cx="4.23" cy="18.97" r="2.29" fill="none" stroke="#EDF8FF" stroke-width="1.64" opacity="0.62"/>
+    <circle cx="10.31" cy="18.97" r="2.29" fill="none" stroke="#EDF8FF" stroke-width="1.64" opacity="0.62"/>
+    <path d="M13.29 19.86L18.13 4.22L22.03 19.86Z" fill="url(#fold)" stroke="#193449" stroke-width="1.12"/>
+    <path d="M14.62 18.93L18.06 7.42" fill="none" stroke="#F7FCFF" stroke-width="0.57"/>
+    <path d="M13.1 11.54H5.14M8.39 8.49L5.14 11.54L8.39 14.59" fill="none" stroke="#FFFFFF" stroke-width="3.33" opacity="0.96"/>
+    <path d="M13.1 11.54H5.14M8.39 8.49L5.14 11.54L8.39 14.59" fill="none" stroke="#E43D22" stroke-width="2.09"/>
+    <circle cx="6.72" cy="4.62" r="2.29" fill="url(#copper)" stroke="#193449" stroke-width="1.06"/>
+    <circle cx="4.23" cy="18.97" r="2.29" fill="url(#copper)" stroke="#193449" stroke-width="1.06"/>
+    <circle cx="10.31" cy="18.97" r="2.29" fill="url(#copper)" stroke="#193449" stroke-width="1.06"/>
   </g>
 </svg>

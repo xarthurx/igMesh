@@ -1,22 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
   <defs>
-    <linearGradient id="deviation" x1="22%" y1="0%" x2="67%" y2="100%">
-      <stop offset="0%" stop-color="#FFF5CD"/>
-      <stop offset="25%" stop-color="#FFD370"/>
-      <stop offset="65%" stop-color="#FFA64C"/>
-      <stop offset="100%" stop-color="#E6602F"/>
-    </linearGradient>
     <linearGradient id="light" x1="22%" y1="0%" x2="67%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF"/>
       <stop offset="32%" stop-color="#E2F3FA"/>
       <stop offset="70%" stop-color="#A4CDE5"/>
       <stop offset="100%" stop-color="#76A1C9"/>
     </linearGradient>
-    <linearGradient id="porcelain" x1="22%" y1="0%" x2="67%" y2="100%">
-      <stop offset="0%" stop-color="#EFF9FD"/>
-      <stop offset="40%" stop-color="#C3E2F1"/>
-      <stop offset="72%" stop-color="#8FBAD9"/>
-      <stop offset="100%" stop-color="#5F8CB8"/>
+    <linearGradient id="deviation" x1="22%" y1="0%" x2="67%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5CD"/>
+      <stop offset="25%" stop-color="#FFD370"/>
+      <stop offset="65%" stop-color="#FFA64C"/>
+      <stop offset="100%" stop-color="#E6602F"/>
     </linearGradient>
     <linearGradient id="fold" x1="22%" y1="0%" x2="67%" y2="100%">
       <stop offset="0%" stop-color="#CCE5F2"/>
@@ -28,10 +22,11 @@
       <stop offset="50%" stop-color="#74A7CE"/>
       <stop offset="100%" stop-color="#3B6897"/>
     </linearGradient>
-    <linearGradient id="arrow" x1="22%" y1="0%" x2="67%" y2="100%">
-      <stop offset="0%" stop-color="#FFE9A2"/>
-      <stop offset="40%" stop-color="#FFC458"/>
-      <stop offset="100%" stop-color="#E96D36"/>
+    <linearGradient id="porcelain" x1="22%" y1="0%" x2="67%" y2="100%">
+      <stop offset="0%" stop-color="#EFF9FD"/>
+      <stop offset="40%" stop-color="#C3E2F1"/>
+      <stop offset="72%" stop-color="#8FBAD9"/>
+      <stop offset="100%" stop-color="#5F8CB8"/>
     </linearGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
@@ -49,6 +44,7 @@
     <path d="M4.25 18.88L12.3 18.88L20.35 18.88" fill="none" stroke="#193449" stroke-width="0.82"/>
     <path d="M13.6 15.86L12.3 18.88L11 21.9" fill="none" stroke="#193449" stroke-width="0.82"/>
     <path d="M5.55 15.86L13.6 15.86L21.65 15.86L20.35 18.88L19.05 21.9L11 21.9L2.95 21.9L4.25 18.88Z" fill="none" stroke="#193449" stroke-width="1.05"/>
-    <path d="M10.65 9.68H13.35V11.65H15.9L12 14.38L8.1 11.65H10.65Z" fill="url(#arrow)" stroke="#193449" stroke-width="0.98"/>
+    <path d="M12 9.71V14.03M8.86 11.28L12 14.03L15.14 11.28" fill="none" stroke="#FFFFFF" stroke-width="2.94" opacity="0.96"/>
+    <path d="M12 9.71V14.03M8.86 11.28L12 14.03L15.14 11.28" fill="none" stroke="#E43D22" stroke-width="1.92"/>
   </g>
 </svg>

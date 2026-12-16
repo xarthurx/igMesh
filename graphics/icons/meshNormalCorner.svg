@@ -16,11 +16,11 @@
       <stop offset="72%" stop-color="#2176BE"/>
       <stop offset="100%" stop-color="#284984"/>
     </linearGradient>
-    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
-      <stop offset="0%" stop-color="#FFF7C0"/>
-      <stop offset="31%" stop-color="#FFC25B"/>
-      <stop offset="73%" stop-color="#F97934"/>
-      <stop offset="100%" stop-color="#BD3926"/>
+    <radialGradient id="mark" cx="31%" cy="23%" r="82%">
+      <stop offset="0%" stop-color="#FF9452"/>
+      <stop offset="44%" stop-color="#F9522D"/>
+      <stop offset="80%" stop-color="#E43D22"/>
+      <stop offset="100%" stop-color="#BF291B"/>
     </radialGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
@@ -29,9 +29,13 @@
     <path d="M2.2 14.7L12 21.85L21.8 14.7" fill="none" stroke="#345C77" stroke-width="0.78"/>
     <path d="M3.5 14.98L11.25 13.65M12.95 13.66L20.75 15.15" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
     <path d="M2.2 14.7L12 12.7L21.8 14.7L21.8 18.55L12 21.85L2.2 18.55ZM12 12.7V21.85" fill="none" stroke="#193449" stroke-width="1.04"/>
+    <path d="M12 13.15V21.5" fill="none" stroke="#F7FCFF" stroke-width="2.02"/>
+    <path d="M12 13.15V21.5" fill="none" stroke="#E43D22" stroke-width="1.29"/>
+    <path d="M10.93 14L5.8 8.1L4.05 9.65L3.12 2.42L10.3 4.28L7.83 6.39L13 12.2Z" fill="none" stroke="#F7FCFF" stroke-width="1.77" opacity="0.85"/>
     <path d="M10.93 14L5.8 8.1L4.05 9.65L3.12 2.42L10.3 4.28L7.83 6.39L13 12.2Z" fill="url(#vector)" stroke="#193449" stroke-width="0.98"/>
+    <path d="M13.07 14L18.2 8.1L19.95 9.65L20.88 2.42L13.7 4.28L16.17 6.39L11 12.2Z" fill="none" stroke="#F7FCFF" stroke-width="1.77" opacity="0.85"/>
     <path d="M13.07 14L18.2 8.1L19.95 9.65L20.88 2.42L13.7 4.28L16.17 6.39L11 12.2Z" fill="url(#vector)" stroke="#193449" stroke-width="0.98"/>
     <path d="M4.5 7.6L4.02 3.57L8.6 4.68M6.34 7.92L10.15 12.2M15.31 4.82L19.81 3.58M16.7 6.95L12.9 11.25" fill="none" stroke="#C6F3FF" stroke-width="0.55"/>
-    <circle cx="12" cy="13" r="2.23" fill="url(#sample)" stroke="#193449" stroke-width="1.05"/>
+    <circle cx="12" cy="13" r="2.14" fill="url(#mark)" stroke="#F7FCFF" stroke-width="0.94"/>
   </g>
 </svg>

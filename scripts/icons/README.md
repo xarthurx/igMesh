@@ -9,9 +9,15 @@ It leaves both `pluginIcon.png` files and the original Illustrator file unchange
 - Use a transparent 24 × 24 canvas. Keep the outer pixel on all four sides clear.
 - Use rounded joins. Start with a 1.1 px outline in dark blue (`#193449`). Use thinner lines inside the mesh.
 - Light the mesh from the upper left. Use a short gradient on each face to show its orientation.
-- Use blue for normal vectors and orange for selected geometry. Keep the axis colors for the plane display.
+- Use blue for normal vectors. Mark the vertex, edge, face or corner where the vector starts.
+- Use red (`#E43D22`) for dimension marks and arrows that show a change to the mesh. Keep the original axis colors.
+- For scalar remaps, point the arrow at the output. Use orange for the output vertices or face.
 - Use continuous gradients for scalar fields. Keep the contour lines distinct from the field.
-- For HeatGeo, center the radial gradient on the source. For Winding Number, keep both query points visible.
+- For Signed Distance, put the minus sign inside the zero contour and the plus sign outside it.
+- For Winding Number, show the direction of the loop and both query points.
+- For Gaussian Curvature, show the inner and outer surfaces of a torus. Leave the hole transparent.
+- For HeatGeo, show distance bands around the source vertices. Keep the two sources distinct at 24 px.
+- For quad meshes, draw only the edges of each face. Keep the same connectivity before and after planarization.
 - Use shape and direction to distinguish related operations. Avoid text and drop shadows.
 - Inspect the 24 px PNGs on light, dark, gray and green backgrounds.
 

@@ -16,21 +16,23 @@
       <stop offset="50%" stop-color="#3679A8"/>
       <stop offset="100%" stop-color="#284971"/>
     </linearGradient>
-    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
-      <stop offset="0%" stop-color="#FFE3A0"/>
-      <stop offset="27%" stop-color="#FFBB58"/>
-      <stop offset="63%" stop-color="#F87B35"/>
-      <stop offset="100%" stop-color="#C5442F"/>
+    <linearGradient id="coral" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFAE68"/>
+      <stop offset="44%" stop-color="#F55831"/>
+      <stop offset="93%" stop-color="#D72D1F"/>
+      <stop offset="100%" stop-color="#B6221C"/>
     </linearGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2.25 21L7.45 13.85L16.6 13.85L21.75 21Z" fill="url(#porcelain)"/>
-    <path d="M12 21L16.6 13.85L21.75 21Z" fill="url(#fold)"/>
-    <path d="M7.45 13.85L16.6 13.85L12 21Z" fill="url(#return)"/>
-    <path d="M7.45 13.85L12 21L16.6 13.85" fill="none" stroke="#193449" stroke-width="0.84"/>
-    <path d="M3.65 20.2L7.46 14.98M9.1 14.65H15.05M16.5 15.1L20.1 20.15" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
-    <path d="M2.25 21L7.45 13.85L16.6 13.85L21.75 21Z" fill="none" stroke="#193449" stroke-width="1.12"/>
-    <path d="M9.75 11.95H14.25V7.35H17.4L12 1.95L6.6 7.35H9.75Z" fill="url(#copper)" stroke="#193449" stroke-width="1.08"/>
-    <path d="M10.52 11.05V6.58H8.65L11.98 3.2" fill="none" stroke="#FFF1BE" stroke-width="0.62"/>
+    <path d="M2.24 21.25L7.1 14.42H16.9L21.76 21.25Z" fill="none" stroke="#EDF8FF" stroke-width="1.7" opacity="0.62"/>
+    <path d="M12 11.52V3.05M7.15 7.35L12 3.05L16.85 7.35" fill="none" stroke="#EDF8FF" stroke-width="3.93" opacity="0.62"/>
+    <path d="M2.24 21.25L7.1 14.42H16.9L21.76 21.25Z" fill="url(#porcelain)"/>
+    <path d="M12 21.25L16.9 14.42L21.76 21.25Z" fill="url(#fold)"/>
+    <path d="M7.1 14.42L12 21.25L16.9 14.42Z" fill="url(#return)"/>
+    <path d="M7.1 14.42L12 21.25L16.9 14.42" fill="none" stroke="#193449" stroke-width="0.86"/>
+    <path d="M3.74 20.49L7.24 15.64M8.84 15.28H15.16M16.91 15.9L19.98 20.29" fill="none" stroke="#F7FCFF" stroke-width="0.55"/>
+    <path d="M2.24 21.25L7.1 14.42H16.9L21.76 21.25Z" fill="none" stroke="#193449" stroke-width="1.12"/>
+    <path d="M12 11.52V3.05M7.15 7.35L12 3.05L16.85 7.35" fill="none" stroke="#193449" stroke-width="3.35"/>
+    <path d="M12 11.52V3.05M7.15 7.35L12 3.05L16.85 7.35" fill="none" stroke="url(#coral)" stroke-width="1.91"/>
   </g>
 </svg>

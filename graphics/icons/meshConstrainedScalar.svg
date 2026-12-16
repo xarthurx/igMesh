@@ -15,11 +15,11 @@
       <stop offset="72%" stop-color="#2176BE"/>
       <stop offset="100%" stop-color="#284984"/>
     </linearGradient>
-    <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
-      <stop offset="0%" stop-color="#FFE3A0"/>
-      <stop offset="27%" stop-color="#FFBB58"/>
-      <stop offset="63%" stop-color="#F87B35"/>
-      <stop offset="100%" stop-color="#C5442F"/>
+    <linearGradient id="coral" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFAE68"/>
+      <stop offset="44%" stop-color="#F55831"/>
+      <stop offset="93%" stop-color="#D72D1F"/>
+      <stop offset="100%" stop-color="#B6221C"/>
     </linearGradient>
     <linearGradient id="limit" x1="23%" y1="0%" x2="65%" y2="100%">
       <stop offset="0%" stop-color="#FFF4AE"/>
@@ -32,14 +32,15 @@
     <path d="M8.36 6.41Q8.75 12.45 6.7 17.9M12.35 5.18Q13.1 11.6 10.4 19.02M15.97 6.35Q16.55 12.9 14.95 17.75" fill="none" stroke="#345C77" stroke-width="0.62"/>
     <path d="M8.96 6.22Q9.35 12.45 7.2 17.9M12.95 5.13Q13.7 11.6 11 19.02M16.47 6.35Q17.05 12.9 15.45 17.75" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
     <path d="M4.45 7.5L15.6 4.35L19.75 16.55L6.9 20.35Z" fill="none" stroke="#193449" stroke-width="1.06"/>
-    <path d="M2.25 5.3h4.4v4.4h-4.4Z" fill="url(#vector)" stroke="#193449" stroke-width="1.11"/>
-    <path d="M3.05 8.65v-2.5h2.6" fill="none" stroke="#F4FCFF" stroke-width="0.47"/>
-    <path d="M17.55 14.35h4.4v4.4h-4.4Z" fill="url(#copper)" stroke="#193449" stroke-width="1.11"/>
-    <path d="M18.35 17.7v-2.5h2.6" fill="none" stroke="#F4FCFF" stroke-width="0.47"/>
+    <path d="M2.06 5.12H6.84V9.88H2.06Z" fill="url(#vector)" stroke="#193449" stroke-width="1.09"/>
+    <path d="M2.92 8.87V5.98H5.96" fill="none" stroke="#F7FCFF" stroke-width="0.65"/>
+    <path d="M17.34 14.16H22.12V18.94H17.34Z" fill="url(#coral)" stroke="#193449" stroke-width="1.09"/>
+    <path d="M18.25 17.91V15.02H21.21" fill="none" stroke="#F7FCFF" stroke-width="0.65"/>
     <path d="M13.9 6.4V4.6C13.9 1.15 19.7 1.15 19.7 4.6V6.4" fill="none" stroke="#193449" stroke-width="1.78"/>
     <path d="M13.9 6.4V4.6C13.9 1.15 19.7 1.15 19.7 4.6V6.4" fill="none" stroke="#DFF9FF" stroke-width="0.54"/>
     <path d="M12.6 5.95H21.06V12.2H12.6Z" fill="url(#limit)" stroke="#193449" stroke-width="1.13"/>
     <path d="M13.45 11.35V6.78H20.15" fill="none" stroke="#F4FCFF" stroke-width="0.53"/>
-    <path d="M16.86 8.55V10.15" fill="none" stroke="#193449" stroke-width="1.65"/>
+    <path d="M16.86 8.49V10.43" fill="none" stroke="#193449" stroke-width="1.61"/>
+    <circle cx="16.86" cy="8.53" r="1.19" fill="#193449"/>
   </g>
 </svg>

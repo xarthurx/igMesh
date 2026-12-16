@@ -16,11 +16,11 @@
       <stop offset="47%" stop-color="#7EB6DA"/>
       <stop offset="100%" stop-color="#366994"/>
     </linearGradient>
-    <radialGradient id="sample" cx="34%" cy="27%" r="75%">
-      <stop offset="0%" stop-color="#FFF7C0"/>
-      <stop offset="31%" stop-color="#FFC25B"/>
-      <stop offset="73%" stop-color="#F97934"/>
-      <stop offset="100%" stop-color="#BD3926"/>
+    <radialGradient id="mark" cx="31%" cy="23%" r="82%">
+      <stop offset="0%" stop-color="#FF9452"/>
+      <stop offset="44%" stop-color="#F9522D"/>
+      <stop offset="80%" stop-color="#E43D22"/>
+      <stop offset="100%" stop-color="#BF291B"/>
     </radialGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
@@ -30,6 +30,9 @@
     <path d="M2.4 18.75L17.6 11.725M13.7 2.7L11.95 19.75M21.5 20.75L8.05 10.725" fill="none" stroke="#286994" stroke-width="0.91"/>
     <path d="M3.85 18L13.6 4.1L20.3 19.6" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
     <path d="M2.4 18.75L13.7 2.7L21.5 20.75Z" fill="none" stroke="#193449" stroke-width="1.13"/>
-    <circle cx="12.53" cy="14.07" r="2.59" fill="url(#sample)" stroke="#193449" stroke-width="1.05"/>
+    <circle cx="2.64" cy="18.72" r="1.04" fill="#F5FBFF" stroke="#193449" stroke-width="0.9"/>
+    <circle cx="13.7" cy="2.7" r="1.04" fill="#F5FBFF" stroke="#193449" stroke-width="0.9"/>
+    <circle cx="21.3" cy="20.65" r="1.04" fill="#F5FBFF" stroke="#193449" stroke-width="0.9"/>
+    <circle cx="12.53" cy="14.07" r="2.63" fill="url(#mark)" stroke="#F7FCFF" stroke-width="0.94"/>
   </g>
 </svg>

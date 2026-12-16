@@ -5,11 +5,10 @@
       <stop offset="47%" stop-color="#7EB6DA"/>
       <stop offset="100%" stop-color="#366994"/>
     </linearGradient>
-    <linearGradient id="porcelain" x1="23%" y1="0%" x2="65%" y2="100%">
-      <stop offset="0%" stop-color="#F9FEFF"/>
-      <stop offset="35%" stop-color="#DAF0F6"/>
-      <stop offset="78%" stop-color="#97BED9"/>
-      <stop offset="100%" stop-color="#6A95B9"/>
+    <linearGradient id="light" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E4F5FA"/>
+      <stop offset="100%" stop-color="#ABCFDE"/>
     </linearGradient>
     <linearGradient id="return" x1="23%" y1="0%" x2="65%" y2="100%">
       <stop offset="0%" stop-color="#74BDD7"/>
@@ -24,11 +23,14 @@
     </linearGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
-    <path d="M2.1 4.35L12 6.75L21.9 4.35L17.15 14.65L12 21.5L6.85 14.65Z" fill="url(#fold)"/>
-    <path d="M2.1 4.35L12 6.75L6.85 14.65Z" fill="url(#porcelain)"/>
-    <path d="M6.85 14.65H17.15L12 21.5Z" fill="url(#return)"/>
-    <path d="M12 6.75L17.15 14.65H6.85Z" fill="url(#copper)" stroke="#193449" stroke-width="1.01"/>
-    <path d="M3.56 5.45L10.5 7.05M13.65 7.05L20.48 5.45M8.58 15.5L15.3 15.5" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
-    <path d="M2.1 4.35L12 6.75L21.9 4.35L17.15 14.65L12 21.5L6.85 14.65Z" fill="none" stroke="#193449" stroke-width="1.13"/>
+    <path d="M2.23 5.18L11.77 4.93L21.8 4.47L17.39 15.92L12 21.5L6.54 15.92Z" fill="url(#fold)"/>
+    <path d="M2.23 5.18L11.77 4.93L6.54 15.92Z" fill="url(#light)"/>
+    <path d="M6.54 15.92H17.39L12 21.5Z" fill="url(#return)"/>
+    <path d="M11.77 4.93L17.39 15.92H6.54Z" fill="url(#copper)" stroke="#193449" stroke-width="1.07"/>
+    <path d="M3.5 6.06L10.28 5.86M13.29 5.85L20.28 5.46M8.72 16.81H15.38" fill="none" stroke="#F7FCFF" stroke-width="0.53"/>
+    <path d="M2.23 5.18L11.77 4.93L21.8 4.47L17.39 15.92L12 21.5L6.54 15.92Z" fill="none" stroke="#193449" stroke-width="1.13"/>
+    <circle cx="11.77" cy="4.93" r="1.06" fill="#FFFFFF" stroke="#193449" stroke-width="0.93"/>
+    <circle cx="17.39" cy="15.92" r="1.06" fill="#FFFFFF" stroke="#193449" stroke-width="0.93"/>
+    <circle cx="6.54" cy="15.92" r="1.06" fill="#FFFFFF" stroke="#193449" stroke-width="0.93"/>
   </g>
 </svg>

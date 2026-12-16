@@ -10,16 +10,17 @@
       <stop offset="47%" stop-color="#7EB6DA"/>
       <stop offset="100%" stop-color="#366994"/>
     </linearGradient>
-    <linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="8" y1="21" x2="16" y2="9">
-      <stop offset="0%" stop-color="#E55529"/>
-      <stop offset="50%" stop-color="#FF8F38"/>
-      <stop offset="100%" stop-color="#FFC054"/>
-    </linearGradient>
     <linearGradient id="vector" x1="23%" y1="0%" x2="65%" y2="100%">
       <stop offset="0%" stop-color="#95E7FF"/>
       <stop offset="35%" stop-color="#41BBE7"/>
       <stop offset="72%" stop-color="#2176BE"/>
       <stop offset="100%" stop-color="#284984"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="23%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFAE68"/>
+      <stop offset="44%" stop-color="#F55831"/>
+      <stop offset="93%" stop-color="#D72D1F"/>
+      <stop offset="100%" stop-color="#B6221C"/>
     </linearGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
@@ -27,9 +28,12 @@
     <path d="M7.75 20.7L16.25 9L21.95 18.9Z" fill="url(#fold)"/>
     <path d="M7.55 19.15L3.26 12.26L14.9 9.99M9.1 19.65L16.2 10.25" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
     <path d="M7.75 20.7L2.05 11.65L16.25 9L21.95 18.9Z" fill="none" stroke="#193449" stroke-width="1.12"/>
-    <path d="M7.75 20.7L16.25 9" fill="none" stroke="#193449" stroke-width="3.0"/>
-    <path d="M7.75 20.7L16.25 9" fill="none" stroke="url(#edge)" stroke-width="2.05"/>
-    <path d="M10.65 14.83L10.65 7.9L8.35 7.9L12 1.95L15.65 7.9L13.35 7.9L13.35 14.83Z" fill="url(#vector)" stroke="#193449" stroke-width="1.03"/>
-    <path d="M9.620000000000001 7.17L12 3.32M11.36 8.05V14.03" fill="none" stroke="#C4F4FF" stroke-width="0.59"/>
+    <path d="M10.8 14.86V7.87H8.26L12 2.11L15.74 7.87H13.2V14.86Z" fill="none" stroke="#F7FCFF" stroke-width="1.95" opacity="0.86"/>
+    <path d="M10.8 14.86V7.87H8.26L12 2.11L15.74 7.87H13.2V14.86Z" fill="url(#vector)" stroke="#193449" stroke-width="1.08"/>
+    <path d="M9.75 7.1L11.91 3.56M11.45 8.04V13.39" fill="none" stroke="#C4F4FF" stroke-width="0.56"/>
+    <path d="M7.75 20.7L16.25 9" fill="none" stroke="#FFFFFF" stroke-width="3.32" opacity="0.96"/>
+    <path d="M7.75 20.7L16.25 9" fill="none" stroke="url(#coral)" stroke-width="2.04"/>
+    <circle cx="7.75" cy="20.7" r="1.29" fill="#FFFFFF" stroke="#193449" stroke-width="0.94"/>
+    <circle cx="16.25" cy="9" r="1.29" fill="#FFFFFF" stroke="#193449" stroke-width="0.94"/>
   </g>
 </svg>

@@ -14,22 +14,28 @@
       <stop offset="100%" stop-color="#284984"/>
     </linearGradient>
     <linearGradient id="copper" x1="23%" y1="0%" x2="65%" y2="100%">
-      <stop offset="0%" stop-color="#FFE3A0"/>
-      <stop offset="27%" stop-color="#FFBB58"/>
-      <stop offset="63%" stop-color="#F87B35"/>
-      <stop offset="100%" stop-color="#C5442F"/>
+      <stop offset="0%" stop-color="#FFE9B1"/>
+      <stop offset="35%" stop-color="#FFC067"/>
+      <stop offset="75%" stop-color="#FB843D"/>
+      <stop offset="100%" stop-color="#EA4A2C"/>
     </linearGradient>
+    <radialGradient id="reference" cx="34%" cy="27%" r="75%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F4FCFF"/>
+      <stop offset="100%" stop-color="#B0C8D9"/>
+    </radialGradient>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
     <path d="M3.4 8C9 5 16 4.7 20.2 6.8L19.25 18.55Q12 20.55 4.2 17.5Z" fill="url(#curvature)" stroke="#193449" stroke-width="1.1"/>
     <path d="M4.2 8.6Q11.4 4.9 19.25 7.2M4.55 8.6L5 16.85" fill="none" stroke="#F4FCFF" stroke-width="0.58"/>
     <path d="M3.9 14.6Q12 11 19.45 16.3M8.45 6.35Q6.5 11.25 8.4 18.7" fill="none" stroke="#345C77" stroke-width="0.65"/>
-    <path d="M12.9 20.7Q9.65 13.35 12.4 6.2" fill="none" stroke="#193449" stroke-width="3.08"/>
+    <path d="M12.9 20.7Q9.65 13.35 12.4 6.2" fill="none" stroke="#193449" stroke-width="3.02"/>
     <path d="M12.9 20.7Q9.65 13.35 12.4 6.2" fill="none" stroke="url(#vector)" stroke-width="1.86"/>
     <path d="M13.75 2.1L15.45 8.2L9 6.2Z" fill="url(#vector)" stroke="#193449" stroke-width="0.9"/>
-    <path d="M3.05 12.7Q10.65 7.85 18.65 12.35" fill="none" stroke="#193449" stroke-width="3.08"/>
+    <path d="M3.05 12.7Q10.65 7.85 18.65 12.35" fill="none" stroke="#193449" stroke-width="3.02"/>
     <path d="M3.05 12.7Q10.65 7.85 18.65 12.35" fill="none" stroke="url(#copper)" stroke-width="1.86"/>
     <path d="M21.45 15.1L15.4 14.45L18.85 9.45Z" fill="url(#copper)" stroke="#193449" stroke-width="0.9"/>
     <path d="M3.15 12.05Q9 8.4 15.35 10.53" fill="none" stroke="#FFF1A7" stroke-width="0.48"/>
+    <circle cx="11.34" cy="10.27" r="1.43" fill="url(#reference)" stroke="#193449" stroke-width="0.92"/>
   </g>
 </svg>
