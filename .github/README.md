@@ -1,207 +1,170 @@
-<!-- hero img and links -->
+![igMesh for Grasshopper in Rhino 8. The grid shows all 28 mesh processing icons.](../graphics/hero.png)
 
-![](../graphics/hero.png)
+<p align="center">
+  <a href="#installation">Install</a> ·
+  <a href="#try-it-in-grasshopper">Try the example</a> ·
+  <a href="#components">Components</a> ·
+  <a href="#building-from-source">Build</a> ·
+  <a href="#credit-and-citation">Cite</a>
+</p>
 
-<h1 align="center">igMesh</h1>
-<div align="center">
-	<a href="https://github.com/xarthurx/igMesh/">Home</a>
-  <span> • </span>
-	<a href="#installation">Install</a>
-  <span> • </span>
-	<a href="#building-from-source">Build</a>
-  <span> • </span>
-	<a href="#feedback-and-feature-requests">Contribute</a>
-  <p></p>
-</div>
+<p align="center">
+  <a href="https://www.rhino3d.com/"><img alt="Rhino 8.21 or later in the Rhino 8 series" src="https://img.shields.io/badge/Rhino-8.21%2B-9cf?style=flat-square"></a>
+  <a href="https://www.grasshopper3d.com/"><img alt="Grasshopper 1" src="https://img.shields.io/badge/Grasshopper-1.0-brightgreen?style=flat-square"></a>
+  <a href="https://github.com/xarthurx/igMesh/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xarthurx/igMesh?style=flat-square"></a>
+  <a href="LICENSE"><img alt="GNU GPL v3" src="https://img.shields.io/badge/license-GPLv3-blue?style=flat-square"></a>
+</p>
 
-<!-- shields.io stuff -->
-<div align="center">
+**igMesh** brings [libigl](https://libigl.github.io/) mesh processing tools to Grasshopper. You can inspect mesh connectivity, calculate curvature and extract isolines directly on the canvas. For fabrication, you can measure how far each quad deviates from a plane and adjust its vertices to improve planarity.
 
-<a href="https://www.rhino3d.com/" >
-<img alt="Rhino" src="https://img.shields.io/badge/Rhino-8.21%2B-9cf?style=flat-square"> </a>
-
-<a href="https://www.grasshopper3d.com" >
-<img alt="Grasshopper" src="https://img.shields.io/badge/Grasshopper-1.0-brightgreen?style=flat-square"> </a>
-
-<a href="https://github.com/xarthurx/igMesh/releases/latest">
-<img alt="Latest release" src="https://img.shields.io/github/v/release/xarthurx/igMesh?style=flat-square"> </a>
-
-<a href="LICENSE">
-<img alt="License" src="https://img.shields.io/github/license/xarthurx/igMesh?style=flat-square"> </a>
-
-</div>
-
-## A mesh processing library for Grasshopper & Rhino
-
-[**igMesh**](https://github.com/xarthurx/igMesh/) (standing for "I Get a Mesh..." or "Igl-Grasshopper Mesh") is a Grasshopper plugin for both low-level and advanced mesh processing.
-
-The library features tools for extracting both low-level information (e.g. vertex, edge, face relationship) and high-level properties (e.g. isolines, quad-planarization) that many mesh processing plugins do not provide.
-
-**igMesh** is developed for the general architecture, design, and fabrication community, hoping to fill the gap of mesh operations in any design-to-fabrication pipelines. The goal is to resolve the long-lasting pain of interactive mesh processing on the [Rhino](https://www.rhino3d.com) & [Grasshopper](https://www.grasshopper3d.com) platform.
-
-### igMesh in Grasshopper
-
-![The igMesh ribbon in Grasshopper above a small mesh-sampling definition](../graphics/grasshopper_screenshot.png)
-
-All components live in their own **igMesh** ribbon, grouped in seven panels: `00:Info`, `01:Info+IO`, `02:Properties`, `03:Adjacency+Bound`, `04:Mapping`, `06:Measure`, and `09:Utils`.
-
-### Components Overview
-
-![igMesh component icons by Grasshopper category](../graphics/overview_img.png)
-
-### Highlighted Components
-
-#### <u>universal random points (blue noise)</u>:
-
-![Universal Random Distribution](../graphics/showcase_randomPts.png)
-
-<details><summary> More (Click to expand!)... </summary>
-
-#### <u>fast geodesic distance</u>:
-
-![Heat Geodesics](../graphics/showcase_heatGeodesics.png)
-
-#### <u>mesh isoline</u>:
-
-![Mesh Isoline](../graphics/showcase_isoline.png)
-
-#### <u>quad-mesh planarization</u>:
-
-![Quad Planarization](../graphics/showcase_planarization.png)
-
-</details>
+![Surface samples on a bust, geodesic distances on a bunny, an isoline on a curved surface and a quad mesh before and after planarization.](../graphics/mesh_examples.png)
 
 ## Installation
 
-### Install with **PackageManager** (Rhino 8)
+Use Rhino 8.21 or later in the Rhino 8 series on Windows x64 or an Apple silicon Mac.
 
-1. Open Rhino and run command `PackageManager`.
-2. Search for "**igMesh**".
-3. Install the plugin and restart Rhino.
+1. Run `PackageManager` in Rhino.
+2. Search for **igMesh** and select **Install**.
+3. Restart Rhino. Run `Grasshopper` and open the **igMesh** tab.
 
-### Yak CLI
+If Grasshopper reports a file conflict, check for an older manual installation in its `Libraries` folder. Keep only one active copy of igMesh.
 
-The Yak CLI that ships with Rhino 8 can install the package directly:
+<details>
+<summary>Install with the Yak command line or get the release package</summary>
 
+Run the command for your platform. Restart Rhino after installation.
+
+**Windows PowerShell**
+
+```powershell
+& "$env:ProgramFiles\Rhino 8\System\Yak.exe" install igMesh
 ```
-"C:\Program Files\Rhino 8\System\Yak.exe" install igMesh
+
+**macOS**
+
+```sh
+"/Applications/Rhino 8.app/Contents/Resources/bin/yak" install igMesh
 ```
 
-On macOS, use `/Applications/Rhino 8.app/Contents/Resources/bin/yak install igMesh`.
+The [GitHub release](https://github.com/xarthurx/igMesh/releases/latest) includes the `.yak` file for both platforms. You can also find igMesh on [Food4Rhino](https://www.food4rhino.com/en/app/ig-mesh).
 
-### Pre-compiled release
+</details>
 
-Every [GitHub release](https://github.com/xarthurx/igMesh/releases/latest) attaches the all-platform package, for example `igmesh-0.6.3-rh8_21-any.yak`. This is the same package that is published to the Yak server.
+## Try it in Grasshopper
 
-### Food4Rhino
+[Download Curvature.gh](../scripts/Curvature.gh?raw=true) and open it in Grasshopper. The example creates its own sphere, so you can start with an empty Rhino model.
 
-The [Project Page](https://www.food4rhino.com/en/app/ig-mesh) on Food4Rhino also holds major release versions of this library.
+![Grasshopper in Rhino 8 with the igMesh tab open. Mesh Sphere feeds Gaussian Curvature and Remap Vertices To Faces. A Panel shows the face values.](../graphics/grasshopper_screenshot.png)
+
+1. **Mesh Sphere** supplies the same mesh to both igMesh components.
+2. **Gaussian Curvature** calculates the integrated Gaussian curvature at each vertex. Its `GK` output goes to the scalar input `S`.
+3. **Remap Vertices To Faces** averages the vertex values for each triangle. The panel shows the first values from `SF`.
+
+With the saved settings, the first value is `0.046383`. Change the sphere's `U` or `V` resolution to see how the values change.
+
+[Open the full collection of Grasshopper examples](../scripts/IGM_examples.gh?raw=true)
+
+## Components
+
+The **igMesh** tab has seven panels. The overview groups the components by their location on the tab.
+
+![igMesh components for information and file access, mesh properties, adjacency and boundaries, mapping, measurement and utilities.](../graphics/overview_img.png)
 
 ## Building from source
 
-### Requirements
+Use the Windows instructions to build the complete Grasshopper plug-in. The Ninja presets build the native library separately on Windows and macOS.
 
-- Rhino 8 with Grasshopper (the plugin references Grasshopper 8.21 and targets .NET 8)
-- Windows: Visual Studio 2022+ with the *Desktop development with C++* workload; macOS: Xcode Command Line Tools
-- CMake 3.15+ with Ninja, and [vcpkg](https://github.com/microsoft/vcpkg)
-- .NET 8 SDK
+### Prepare the source
 
-### 1. C++ library (`GeoSharPlusCPP`)
+Install Git and CMake. Start with a fresh checkout. The [presets](../GeoSharPlusCPP/CMakePresets.json) expect a `vcpkg` directory at the repository root.
 
-The native library is built with the CMake presets. vcpkg installs Eigen, libigl and FlatBuffers from the manifest in `GeoSharPlusCPP/vcpkg.json`. The presets expect vcpkg in `vcpkg/` at the repository root:
-
-```
-git clone https://github.com/microsoft/vcpkg vcpkg
-.\vcpkg\bootstrap-vcpkg.bat            # macOS: ./vcpkg/bootstrap-vcpkg.sh
-
-cd GeoSharPlusCPP
-cmake --preset windows-default          # macOS: cmake --preset macos-default
-cmake --build --preset windows-release  # macOS: cmake --build --preset macos-release
+```sh
+git clone https://github.com/xarthurx/igMesh.git
+cd igMesh
+git clone https://github.com/microsoft/vcpkg.git vcpkg
+git -C vcpkg checkout 5dfa11cf88a8da8877b54fcbc5f6db78bc13f75a
 ```
 
-This also compiles the FlatBuffers schemas and produces `GeoSharPlusCPP/build/GeoSharPlusCPP.dll` on Windows, or `GeoSharPlusCPP/build/libGeoSharPlusCPP.dylib` on macOS.
+This revision matches the [vcpkg manifest](../GeoSharPlusCPP/vcpkg.json). During configuration, vcpkg installs Eigen, libigl and FlatBuffers. CMake uses `flatc` to generate the C++ and C# files in `generated/GSP_FB/`.
 
-### 2. Managed plugin (`igm.gha`)
+### Windows x64 · Complete plug-in
 
-Open `igMesh.slnx` in Visual Studio, select the `Release` configuration, and build. From a developer prompt, the same is done with:
+Use Visual Studio 2026 with **Desktop development with C++**, the .NET 8 SDK and [CMake 4.2 or later](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html). Open Developer PowerShell for Visual Studio in the repository root.
 
-```
+```powershell
+.\vcpkg\bootstrap-vcpkg.bat
+$env:VCPKG_ROOT = (Resolve-Path .\vcpkg).Path
+$build = Join-Path $PWD 'GeoSharPlusCPP\build'
+$flatc = Join-Path $build 'vcpkg_installed\x64-windows\tools\flatbuffers\flatc.exe'
+cmake -S GeoSharPlusCPP -B $build -G 'Visual Studio 18 2026' -A x64 `
+  -DVCPKG_TARGET_TRIPLET=x64-windows "-Dflatbuffers_FLATC_EXECUTABLE=$flatc"
+cmake --build $build --config Release --target GeoSharPlusCPP
 MSBuild igMesh.slnx /restore /p:Configuration=Release /p:Platform=x64
 ```
 
-The pre-build script copies the native library next to the plugin; the post-build script collects `igm.gha` and its dependencies into `bin/Release/net8.0/`.
+The Visual Studio generator creates `GeoSharPlusCPP/build/GeoSharPlusCPP.vcxproj`, which `igMesh.slnx` references. The [pre-build script](../scripts/prebuild.ps1) copies the native DLL. The [post-build script](../scripts/postbuild.ps1) collects `igm.gha` and its dependencies in `bin/Release/net8.0/`.
 
-### 3. Yak package (optional)
+### Native library only · Ninja
 
-In `bin/Release/net8.0/`, run `yak spec` once to create the package manifest and `yak build` to produce the `.yak` package:
+Install Ninja and CMake 3.31 or later. Use a separate checkout if you already configured `GeoSharPlusCPP/build` with Visual Studio. Ninja does not create the `.vcxproj` file for the solution.
 
+**macOS on Apple silicon** requires the Xcode Command Line Tools. Start in the repository root.
+
+```sh
+./vcpkg/bootstrap-vcpkg.sh
+cd GeoSharPlusCPP
+cmake --preset macos-default
+cmake --build --preset macos-release
 ```
-cd bin\Release\net8.0
-yak spec
-yak build
+
+The output is `GeoSharPlusCPP/build/libGeoSharPlusCPP.dylib`.
+
+**Windows x64** requires the Visual C++ tools. Start in the repository root in an x64 developer shell.
+
+```powershell
+.\vcpkg\bootstrap-vcpkg.bat
+cd GeoSharPlusCPP
+cmake --preset windows-default
+cmake --build --preset windows-release
 ```
 
-### Continuous release
+The output is `GeoSharPlusCPP/build/GeoSharPlusCPP.dll`.
 
-Pushing a `v*` tag starts the [build-and-release workflow](workflows/build-release.yml): it compiles `GeoSharPlusCPP` for Windows and macOS, builds the plugin, pushes the package to the Yak server, and creates a GitHub release.
+### Package a local Windows build
+
+Start in the repository root after the complete Windows build. Use a fresh output directory with `igm.gha` and its DLLs. Run `spec` once to create `manifest.yml`. Check the package name and version before you run `build`.
+
+```powershell
+$yak = "$env:ProgramFiles\Rhino 8\System\Yak.exe"
+Set-Location .\bin\Release\net8.0
+& $yak spec
+Get-Content .\manifest.yml
+& $yak build --platform win
+```
+
+A `v*` tag starts the [release workflow](workflows/build-release.yml). It combines the Windows DLL and macOS library with the managed plug-in. It publishes the resulting `any` package to Yak and GitHub Releases.
 
 ### Component icons
 
-The icons are vector-first: edit an SVG in `graphics/icons/`, then export the PNGs that are embedded in the plugin and verify them:
-
-```
-python scripts/icons/generate.py
-python scripts/icons/generate.py --check
-```
-
-The export needs Python 3 with Pillow and resvg-py, but the plugin itself has no Python dependency at build or run time. See the [icon design and export guide](../scripts/icons/README.md) for the design rules.
+Edit the [SVG files](../graphics/icons) and follow the [icon export guide](../scripts/icons/README.md). Run `python scripts/icons/generate.py --check` to compare the PNGs with their sources. Only the icon tools require Python.
 
 ## Feedback and feature requests
 
-**igMesh is under active development. To further improve it, your contribution is needed.**
+[Open an issue](https://github.com/xarthurx/igMesh/issues/new/choose) to report a problem or request a component. Describe the input mesh and the result you need. For a bug report, include your Rhino and igMesh versions and a small example if possible.
 
-Please submit an issue and describe what your mesh processing task requires and what type of functions are missing.
+The roadmap includes a half-edge data structure, vector fields on edges and mesh parameterization. Other areas of interest include finite element analysis and tetrahedral meshes. Version 0.2 introduced [Shape-Up](https://lgg.epfl.ch/publications/2012/shapeup/index.php) planarization and geodesic distance calculations with the heat method.
 
-I will add the corresponding functions to the library after evaluation, ASAP.
+## Acknowledgments and license
 
-## Planned Feature
+The name igMesh comes from “I Get a Mesh…” and “Igl-Grasshopper Mesh.” Many components use [libigl](https://libigl.github.io/) through a C# interface to native C++ code. Thanks to the libigl developers for their help and to the [openNURBS](https://github.com/mcneel/opennurbs) contributors.
 
-### TODO
+igMesh uses the [GNU General Public License, version 3](LICENSE).
 
-Below are the current planned features to be added in the next release:
+## Credit and citation
 
-- ~~planarization using [_Shape-Up_](https://lgg.epfl.ch/publications/2012/shapeup/index.php)~~ (done in v0.2)
-- ~~Fast geodesic distance based on the "Heat-kernel" method~~ (done in v0.2)
-- Half-Edge structure
+If you use igMesh in a publication, please cite [Zhao Ma](https://beyond-disciplines.com) and the version you used. See the [Zenodo record](https://doi.org/10.5281/zenodo.6499203) for citation details.
 
-### Future Plan (Non-Goal TODO)
-
-Below is an incomplete list of functions that `igMesh` plans to provide. The list is constantly adjusted based on feedback:
-
-- edge-related functions for vector fields operation
-- Various approaches for unrolling mesh (parametrization)
-- FEM-related functions (need evaluation on speed and computational efficiency)
-- voxel (tet-based) processing functionality
-
-## Acknowledgement and License
-
-Many of the base functions are converted from the geometry processing library [libigl](https://libigl.github.io), and ported into C# environment through the [PInvoke](https://www.grasshopper3d.com/forum/topics/link-use-c-code-or-c-lib-with-new-gh-plugin) methods and [openNURBS](https://github.com/mcneel/opennurbs).
-
-The author would like to pay his deepest gratitude to the developers for this library and the responsive Q\&A during the past years[^1].
-
-[^1]: _The name of this library is also partially inspired by the [libigl](https://libigl.github.io) library._
-
-**The library is released under the [GPL licence](LICENSE).**
-
----
-
-## Credit & Citation
-
-Author: [Zhao Ma](https://beyond-disciplines.com)
-
-If `igMesh` contributes to an academic publication, please cite it as:
-
-```bib
+```bibtex
 @software{ig-mesh,
   title = {IG-Mesh},
   author = {Zhao Ma},
@@ -211,5 +174,3 @@ If `igMesh` contributes to an academic publication, please cite it as:
   year = {2026}
 }
 ```
-
-You can also find the reference information on [Zenodo.org](https://zenodo.org/record/6499203).
