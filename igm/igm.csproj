@@ -14,7 +14,7 @@
   
   <PropertyGroup>
     <!-- Specifies information for Assembly and Yak -->
-    <Version>0.5.6</Version>
+    <Version>0.6.3</Version>
     <Title>igm</Title>
     <Company>Synestia LTD</Company>
     <Description>G-Mesh is a one-stop solution for low-level (vertex-based, edge-based) mesh processing, featuring many advanced algorithms from computer graphics community.
