@@ -14,7 +14,7 @@
   
   <PropertyGroup>
     <!-- Specifies information for Assembly and Yak -->
-    <Version>0.6.4</Version>
+    <Version>0.6.5</Version>
     <Title>igm</Title>
     <Company>Synestia LTD</Company>
     <Description>Mesh processing for Grasshopper. Free for noncommercial use. Commercial use requires prior written permission. See LICENSE.txt.</Description>
