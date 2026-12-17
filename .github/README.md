@@ -2,10 +2,10 @@
 
 <p align="center">
   <a href="#installation">Install</a> ·
-  <a href="#try-it-in-grasshopper">Try the example</a> ·
+  <a href="#demo">Demo</a> ·
   <a href="#components">Components</a> ·
   <a href="#building-from-source">Build</a> ·
-  <a href="#credit-and-citation">Cite</a>
+  <a href="#citation">Cite</a>
 </p>
 
 <p align="center">
@@ -15,13 +15,27 @@
   <a href="../LICENSE"><img alt="Free for noncommercial use. Commercial use requires prior written permission." src="https://img.shields.io/badge/license-noncommercial-blue?style=flat-square"></a>
 </p>
 
-**igMesh** brings [libigl](https://libigl.github.io/) mesh processing tools to Grasshopper. You can inspect mesh connectivity, calculate curvature and extract isolines directly on the canvas. For fabrication, you can measure how far each quad deviates from a plane and adjust its vertices to improve planarity.
+**igMesh** (“I Get a Mesh…” or “Igl-Grasshopper Mesh”) is a Grasshopper plug-in for low-level and advanced mesh processing in Rhino. The name also refers to [libigl](https://libigl.github.io/), the geometry processing library behind many of its components.
+
+igMesh gives you low-level mesh information, such as the adjacency of vertices, edges and faces. It also calculates high-level properties that many mesh processing plug-ins do not provide, such as curvature, geodesic distance, isolines and quad planarity.
+
+igMesh is developed for the architecture, design and fabrication community. It aims to fill the gap in mesh operations in design-to-fabrication pipelines and to make interactive mesh processing easier in Rhino and Grasshopper.
+
+## Demo
+
+![Three igMesh definitions in Grasshopper for Rhino 8: geodesic distance and isolines on the Stanford bunny, blue-noise sampling of the bunny, and the planarization of a quad mesh shell.](../graphics/demo.gif)
+
+The animation shows three definitions on the Grasshopper canvas, with the Rhino 8 viewport above them.
+
+- **Heat geodesic distance and isolines.** HeatGeo Distance calculates the geodesic distance from a source vertex, which moves over the bunny. Isoline traces curves of equal distance.
+- **Blue-noise sampling.** Random Points in uniform mode places evenly spaced points on the surface. The number of points increases from 100 to 3,000.
+- **Quad mesh planarization.** Quad Mesh Planarize moves the vertices to make each quad face planar. The colors show the deviation that Quad Mesh Planarity measures for each face.
 
 ![Surface samples on a bust, geodesic distances on a bunny, an isoline on a curved surface and a quad mesh before and after planarization.](../graphics/mesh_examples.png)
 
 ## Installation
 
-**Free for noncommercial use.** Commercial use requires [prior written permission](#acknowledgments-and-license).
+**Free for noncommercial use.** Commercial use requires [prior written permission](#license).
 
 Use Rhino 8.21 or later in the Rhino 8 series on Windows x64 or an Apple silicon Mac.
 
@@ -29,7 +43,7 @@ Use Rhino 8.21 or later in the Rhino 8 series on Windows x64 or an Apple silicon
 2. Search for **igMesh** and select **Install**.
 3. Restart Rhino. Run `Grasshopper` and open the **igMesh** tab.
 
-If Grasshopper reports a file conflict, check for an older manual installation in its `Libraries` folder. Keep only one active copy of igMesh.
+If Grasshopper reports a file conflict, look for an older manual installation in its `Libraries` folder. Keep only one active copy of igMesh.
 
 <details>
 <summary>Install with the Yak command line or get the release package</summary>
@@ -54,23 +68,28 @@ The [GitHub release](https://github.com/xarthurx/igMesh/releases/latest) include
 
 ## Try it in Grasshopper
 
-[Download Curvature.gh](../scripts/Curvature.gh?raw=true) and open it in Grasshopper. The example creates its own sphere, so you can start with an empty Rhino model.
+[Download Curvature.gh](../scripts/Curvature.gh?raw=true) and open it in Grasshopper. The example makes its own sphere, so an empty Rhino model is sufficient.
 
 ![Grasshopper in Rhino 8 with the igMesh tab open. Mesh Sphere feeds Gaussian Curvature and Remap Vertices To Faces. A Panel shows the face values.](../graphics/grasshopper_screenshot.png)
 
 1. **Mesh Sphere** supplies the same mesh to both igMesh components.
-2. **Gaussian Curvature** calculates the integrated Gaussian curvature at each vertex. Its `GK` output goes to the scalar input `S`.
-3. **Remap Vertices To Faces** averages the vertex values for each triangle. The panel shows the first values from `SF`.
+2. **Gaussian Curvature** calculates the integrated Gaussian curvature at each vertex.
+3. **Remap Vertices To Faces** averages the vertex values for each triangle. The panel shows the face values.
 
-With the saved settings, the first value is `0.046383`. Change the sphere's `U` or `V` resolution to see how the values change.
-
-[Open the full collection of Grasshopper examples](../scripts/IGM_examples.gh?raw=true)
+Change the `U` or `V` resolution of the sphere to see the values change. For more examples, [download the example collection](../scripts/IGM_examples.gh?raw=true).
 
 ## Components
 
-The **igMesh** tab has seven panels. The overview groups the components by their location on the tab.
+The **igMesh** tab has seven panels. The overview groups the components by panel.
 
 ![igMesh components for information and file access, mesh properties, adjacency and boundaries, mapping, measurement and utilities.](../graphics/overview_img.png)
+
+Most components call [libigl](https://libigl.github.io/) functions in a native C++ library. These components use other code:
+
+- **Isoline** traces level sets with igMesh's own C++ code. It joins the segments into polylines along the mesh edges.
+- **Load TriMesh** reads OBJ and PLY files with libigl. It reads OFF, STL, WRL and Medit `.mesh` files with igMesh's own parsers.
+- **Mesh Colours ~ Face**, **Mesh Closest Point Normal** and **Plane Coordinate Display** use only RhinoCommon.
+- **Random Points** also accepts Breps and planar closed curves. RhinoCommon converts them to meshes before libigl samples the points.
 
 ## Building from source
 
@@ -150,11 +169,19 @@ Get-Content .\manifest.yml
 & $yak build --platform win
 ```
 
-A `v*` tag starts the [release workflow](workflows/build-release.yml). It combines the Windows DLL and macOS library with the managed plug-in. It publishes the resulting `any` package to Yak and GitHub Releases.
+### Release a new version
+
+Set the new version in the plug-in, in [CITATION.cff](../CITATION.cff) and in this README with one command. The release date is today unless you add `--date YYYY-MM-DD`. Commit the change, then push a `v*` tag.
+
+```sh
+python scripts/version.py set 0.6.5
+```
+
+The [release workflow](workflows/build-release.yml) stops if the tag and these version entries differ. Otherwise it combines the Windows DLL and the macOS library with the managed plug-in. It publishes the resulting `any` package to Yak and GitHub Releases.
 
 ### Component icons
 
-Edit the [SVG files](../graphics/icons) and follow the [icon export guide](../scripts/icons/README.md). Run `python scripts/icons/generate.py --check` to compare the PNGs with their sources. Only the icon tools require Python.
+Edit the [SVG files](../graphics/icons) and follow the [icon export guide](../scripts/icons/README.md). Run `python scripts/icons/generate.py --check` to compare the PNGs with their sources. Only the icon tools and `scripts/version.py` require Python.
 
 ## Feedback and feature requests
 
@@ -162,26 +189,27 @@ Edit the [SVG files](../graphics/icons) and follow the [icon export guide](../sc
 
 The roadmap includes a half-edge data structure, vector fields on edges and mesh parameterization. Other areas of interest include finite element analysis and tetrahedral meshes. Version 0.2 introduced [Shape-Up](https://lgg.epfl.ch/publications/2012/shapeup/index.php) planarization and geodesic distance calculations with the heat method.
 
-## Acknowledgments and license
+## Acknowledgments
 
-The name igMesh comes from “I Get a Mesh…” and “Igl-Grasshopper Mesh.” Many components use [libigl](https://libigl.github.io/) through a C# interface to native C++ code. Thanks to the libigl developers for their help and to the [openNURBS](https://github.com/mcneel/opennurbs) contributors.
+Many igMesh components are built on [libigl](https://libigl.github.io/). The author is deeply grateful to the libigl developers for the library and for their helpful answers over the years. igMesh also uses [Eigen](https://eigen.tuxfamily.org/) and [FlatBuffers](https://flatbuffers.dev/). It exchanges geometry between C# and C++ through [GeoSharPlus](https://github.com/xarthurx/GeoSharPlus).
 
-Version 0.6.4 introduces the [igMesh Noncommercial License](../LICENSE). You can use, modify and share igMesh for noncommercial purposes at no cost.
+## License
+
+igMesh is free for noncommercial use under the [igMesh Noncommercial License](../LICENSE). You can use, modify and share igMesh for noncommercial purposes at no cost.
 
 Commercial use requires prior written permission. This includes internal business use, paid client work, and use in commercial products or services. [Request permission on GitHub](https://github.com/xarthurx/igMesh/issues/new?title=Commercial%20license%20request). Keep confidential details out of public issues.
 
-Earlier releases retain their original terms, including [GPLv3 for 0.6.3](https://github.com/xarthurx/igMesh/blob/v0.6.3/.github/LICENSE). See the [third-party notices](../THIRD-PARTY-NOTICES.txt) for dependencies.
+Third-party components keep their own licenses. See the [third-party notices](../THIRD-PARTY-NOTICES.txt).
 
-## Credit and citation
+## Citation
 
-If you use igMesh in a publication, please cite [Zhao Ma](https://beyond-disciplines.com) and the version you used. See the [Zenodo record](https://doi.org/10.5281/zenodo.6499203) for citation details.
+igMesh is developed by [Zhao Ma](https://beyond-disciplines.com). If igMesh contributes to your work, please cite the version you used. On the [repository page](https://github.com/xarthurx/igMesh), select **Cite this repository** to copy an APA or BibTeX entry. GitHub reads the entry from [CITATION.cff](../CITATION.cff). Its version changes with each igMesh release.
 
 ```bibtex
-@software{ig-mesh,
-  title = {IG-Mesh},
-  author = {Zhao Ma},
+@software{Ma_igMesh,
+  author = {Ma, Zhao},
+  title = {{igMesh}},
   url = {https://github.com/xarthurx/igMesh},
-  doi = {10.5281/zenodo.6499203},
   version = {0.6.4},
   year = {2026}
 }

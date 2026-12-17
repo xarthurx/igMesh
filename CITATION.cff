@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If igMesh contributes to your work, please cite the version you used."
+type: software
+title: igMesh
+abstract: >-
+  igMesh ("I Get a Mesh..." or "Igl-Grasshopper Mesh") is a Grasshopper
+  plug-in for low-level and advanced mesh processing in Rhino.
+authors:
+  - given-names: Zhao
+    family-names: Ma
+    website: "https://beyond-disciplines.com"
+repository-code: "https://github.com/xarthurx/igMesh"
+url: "https://github.com/xarthurx/igMesh"
+license-url: "https://github.com/xarthurx/igMesh/blob/main/LICENSE"
+keywords:
+  - Grasshopper
+  - Rhino
+  - mesh processing
+  - geometry processing
+  - libigl
+# Keep these two lines in step with the plug-in: python scripts/version.py set <version>
+version: 0.6.4
+date-released: "2026-12-16"

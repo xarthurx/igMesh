@@ -7,7 +7,16 @@ on:
       - "v*"
 
 jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version and citation entries against the tag
+        run: python3 scripts/version.py check --tag "${{ github.ref_name }}"
+
   build-cpp:
+    needs: check-version
     strategy:
       matrix:
         os: [windows-latest, macos-latest]
