@@ -1,11 +1,11 @@
-igMesh Noncommercial License 1.0
+igMesh Noncommercial License 1.1
 
 Scope
 
-These terms first apply to igMesh 0.6.4. They cover the original igMesh
-source code, binaries, icons, examples and documentation supplied with
-this license. Each copyright holder grants only the rights that holder
-can license. In these terms, "igMesh" means those materials.
+These terms apply to all versions of igMesh. They cover the original
+igMesh source code, binaries, icons, examples and documentation. Each
+copyright holder grants only the rights that holder can license. In
+these terms, "igMesh" means those materials.
 
 Noncommercial use
 
@@ -40,9 +40,7 @@ public issues. A request does not grant permission.
 Other rights
 
 Third-party materials retain their own licenses. See THIRD-PARTY-NOTICES.txt.
-These terms do not change permissions granted for earlier versions,
-including igMesh 0.6.3 under the GNU General Public License, version 3.
-They do not limit rights that applicable law grants independently.
+These terms do not limit rights that applicable law grants independently.
 The copyright holders reserve all other rights.
 
 Warranty and liability
