@@ -32,7 +32,8 @@ public class IGM_isoline_scalar : GH_Component {
         "Mesh Scalar", "S", "Scalar values for the vertices.", GH_ParamAccess.list);
     pManager.AddNumberParameter("Isoline t",
                                 "t",
-                                "Interpretation parameters (in [0, 1]) of isolines.",
+                                "Isoline parameters in [0, 1]. 0 is the minimum and 1 the " +
+                                    "maximum of the scalar field.",
                                 GH_ParamAccess.list);
   }
 
@@ -84,8 +85,30 @@ public class IGM_isoline_scalar : GH_Component {
                           "parameter t should be in the range [0, 1].");
     }
 
+    // t is relative to the range of the field: t = 0 is its minimum and t = 1 its maximum.
+    double scalarMin = double.PositiveInfinity;
+    double scalarMax = double.NegativeInfinity;
+    foreach (var s in mesh_scalar) {
+      if (!double.IsFinite(s)) {
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
+                          "The scalar field contains a value that is not finite.");
+        return;
+      }
+      scalarMin = Math.Min(scalarMin, s);
+      scalarMax = Math.Max(scalarMax, s);
+    }
+    if (scalarMax <= scalarMin) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning,
+                        "The scalar field is constant, so it has no isolines.");
+      return;
+    }
+    var isoValues = new List<double>(iso_t.Count);
+    foreach (var t in iso_t) {
+      isoValues.Add(scalarMin + t * (scalarMax - scalarMin));
+    }
+
     // call the GeoSharPlusNET function to extract isolines
-    var isolines = MeshUtils.GetIsolineFromScalar(ref mesh, ref mesh_scalar, ref iso_t);
+    var isolines = MeshUtils.GetIsolineFromScalar(ref mesh, ref mesh_scalar, ref isoValues);
     if (isolines.Count != iso_t.Count) {
       AddRuntimeMessage(GH_RuntimeMessageLevel.Error,
                         "Isoline extraction failed (check for non-finite scalar values or " +
