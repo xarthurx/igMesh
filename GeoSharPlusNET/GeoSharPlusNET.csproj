@@ -9,7 +9,8 @@
 	<ItemGroup>
 		<PackageReference Include="Google.FlatBuffers" Version="25.2.10" />
 		<PackageReference Include="KdTree" Version="1.4.1" />
-		<PackageReference Include="RhinoCommon" Version="8.21.25188.17001" />
+		<!-- Rhino supplies RhinoCommon and Eto at run time; do not copy them into the package. -->
+		<PackageReference Include="RhinoCommon" Version="8.21.25188.17001" ExcludeAssets="runtime" />
 	</ItemGroup>
 
 	<ItemGroup>
