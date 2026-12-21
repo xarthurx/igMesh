@@ -95,6 +95,12 @@ jobs:
           path: .vcpkg-binary-cache
           key: vcpkg-${{ runner.os }}-${{ steps.baseline.outputs.commit }}-${{ hashFiles('native/vcpkg.json') }}
 
+      # vcpkg rejects a VCPKG_DEFAULT_BINARY_CACHE folder that does not exist. The cache step
+      # makes the folder only when it restores a cache.
+      - name: Create the vcpkg binary cache folder
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+
       - name: Run all checks
         run: python core/tools/gsp.py check
 
@@ -176,10 +182,39 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The release notes are the message of the annotated tag. A checkout of a tag can
+      # replace an annotated tag with a lightweight tag, so the step fetches the tags again.
+      - name: Save the annotated tag message
+        shell: pwsh
+        run: |
+          git fetch --force --tags --quiet origin
+          if ($LASTEXITCODE -ne 0) { throw "git fetch of the tags failed" }
+          if ((git cat-file -t $env:GITHUB_REF_NAME) -ne "tag") { throw "$env:GITHUB_REF_NAME is not an annotated tag" }
+          $message = git tag -l --format='%(contents)' $env:GITHUB_REF_NAME
+          if ([string]::IsNullOrWhiteSpace(($message -join "`n"))) { throw "The tag $env:GITHUB_REF_NAME has no message" }
+          Set-Content -Path tag-message.md -Value $message -Encoding utf8
+
+      - name: Check the Yak token
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrEmpty($env:YAK_TOKEN)) { throw "The secret YAK_TOKEN is not set" }
+
       - uses: actions/download-artifact@v8
         with:
           name: yak-package
           path: artifacts/yak-package/
+
+      # The GitHub release comes before the Yak push. A second run of this job then updates
+      # the release, and the push of a version that Yak already has does not stop it.
+      - name: Create the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/yak-package/*.yak
+          name: Release ${{ github.ref_name }}
+          body_path: tag-message.md
+          draft: false
+          prerelease: false
+          generate_release_notes: true
 
       - name: Download the Yak command-line tool
         shell: pwsh
@@ -189,7 +224,6 @@ jobs:
           $env:RUNNER_TEMP >> $env:GITHUB_PATH
 
       - name: Push the package to Yak
-        if: env.YAK_TOKEN != ''
         shell: pwsh
         run: |
           $package = Get-ChildItem artifacts/yak-package\*.yak | Select-Object -First 1
@@ -204,19 +238,3 @@ jobs:
             if ($attempt -lt 3) { Start-Sleep -Seconds 30 }
           }
           if (-not $success) { throw "Yak push failed after three attempts" }
-
-      - name: Save the annotated tag message
-        shell: pwsh
-        run: |
-          $message = git tag -l --format='%(contents)' $env:GITHUB_REF_NAME
-          Set-Content -Path tag-message.md -Value $message -Encoding utf8
-
-      - name: Create the GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: artifacts/yak-package/*.yak
-          name: Release ${{ github.ref_name }}
-          body_path: tag-message.md
-          draft: false
-          prerelease: false
-          generate_release_notes: true
