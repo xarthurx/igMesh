@@ -62,11 +62,14 @@ jobs:
           $manifest = Get-Content native/vcpkg.json -Raw | ConvertFrom-Json
           "commit=$($manifest.'builtin-baseline')" >> $env:GITHUB_OUTPUT
 
+      # The full history: the override in native/vcpkg.json selects libigl 2.6.0 port version 0,
+      # and vcpkg reads that port version from an older commit than the baseline.
       - uses: actions/checkout@v7
         with:
           repository: microsoft/vcpkg
           ref: ${{ steps.baseline.outputs.commit }}
           path: vcpkg
+          fetch-depth: 0
 
       - name: Set VCPKG_ROOT on Windows
         if: runner.os == 'Windows'
