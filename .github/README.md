@@ -98,12 +98,13 @@ Most components call [libigl](https://libigl.github.io/) functions in a native C
 - **Edge Normal** directs each edge from its lower vertex index to its higher vertex index. The order of Edge Index is the same as in 0.6.5.
 - **Random Points** and **Blue Noise Points** are separate components. Both have a Seed input. The first samples randomly. The second enforces a minimum distance between samples.
 - The old **Random Points** component keeps its v1 identifier. It stays hidden and obsolete, and it keeps the Random and Uniform menu for old files. It uses the seed 0, so each solution gives the same points.
-- Mesh operations pass whole vertex and face arrays to native code. This reduces calls through RhinoCommon for each mesh element.
+- Most components are faster. In Rhino 8 on macOS with a mesh of 100,000 vertices, Face Normal takes 62 ms instead of 157 ms, and Signed Distance with 200 query points takes 123 ms instead of 202 ms. A second solution with the same mesh uses cached data.
 - Undefined scalar and curvature results use NaN with a warning. Unreachable heat-geodesic distances use infinity. Invalid indices and unsupported calls report errors.
-- Heat geodesics accept multiple source vertices. They keep results for separate connected components and mark vertices without usable faces as undefined.
-- **Quad Mesh Planarity** gives 0 for a triangle face. 0.6.5 read outside the face data. **Quad Mesh Planarize** uses a new solver. It is faster, and its result differs from 0.6.5, but both results meet the planarity threshold. It returns the input positions when the mesh is already planar.
-- Mesh file readers report the format and byte position for malformed files. The Gmsh 2.2 reader accepts ASCII and binary input.
-- Harmonic Parametrization and scalar constraints support mixed triangle and quad meshes. Scalar remaps mark values with invalid source data as undefined.
+- **HeatGeo Distance** keeps one precomputation for each mesh. In 0.6.5, all HeatGeo Distance components shared one precomputation. A source index outside the mesh gives an error.
+- **Quad Mesh Planarity** gives 0 for a triangle face. 0.6.5 read outside the face data. **Quad Mesh Planarize** uses a new solver. With a mesh of 10,000 vertices, it takes 0.1 s instead of 9.5 s. Its result differs from 0.6.5, but both results meet the planarity threshold. It returns the input positions when the mesh is already planar.
+- **Load TriMesh** gives an error with the file format and the byte position for a damaged file.
+- **Remap Faces To Vertices** uses each quad as one face. 0.6.5 read outside the face data for a quad mesh.
+- Some names have spelling corrections, for example **igMesh Library Info** and the output **Remapped Scalar**. The nicknames do not change, and old files are not affected.
 
 ## Building from source
 
@@ -209,7 +210,7 @@ igMesh is developed by [Zhao Ma](https://beyond-disciplines.com). If igMesh cont
   author = {Ma, Zhao},
   title = {{igMesh}},
   url = {https://github.com/xarthurx/igMesh},
-  version = {0.6.5},
+  version = {0.7.0},
   year = {2026}
 }
 ```
