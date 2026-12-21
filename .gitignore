@@ -14,3 +14,11 @@ bin
 _release/releaseRH8
 cppPrebuild
 igm/obj
+
+artifacts/
+native/build/
+plugin/obj/
+tests/obj/
+TestResults/
+CMakeUserPresets.json
+__pycache__/

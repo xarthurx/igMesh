@@ -1,0 +1,13 @@
+<Project>
+
+  <!--
+    GspNativeName is the name of the native library of this plugin.
+    CMake builds lib<name>.dylib on macOS and <name>.dll on Windows.
+    The name must be equal to the target name in native/CMakeLists.txt.
+    Give each plugin its own name. Two plugins with one name collide in one Rhino process.
+  -->
+  <PropertyGroup>
+    <GspNativeName>IgMeshNative</GspNativeName>
+  </PropertyGroup>
+
+</Project>

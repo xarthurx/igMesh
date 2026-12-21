@@ -1,0 +1,156 @@
+# Upgrade notes
+
+`gsp.py update` prints the sections of this file for each version between the
+old core and the new core. Each section is a procedure. Do the steps in the
+given sequence.
+
+## 2.0.0
+
+Version 2 is a new design. It is not compatible with version 1. A plugin moves
+to version 2 with the procedure in this section. The last version 1 release is
+the tag `v1.1.0`.
+
+### What changed
+
+| Version 1 | Version 2 |
+|-----------|-----------|
+| One `DllImport` pair for each function and platform | One exported function, `gsp_call`. `gsp.py interface` writes typed methods in `NativeApi`. |
+| FlatBuffers schemas, `flatc` and generated code | Bundles: named numeric arrays. Each function declares its inputs and its outputs in its signature. No schema compiler. |
+| A function validates its input, or it does not | The core validates each call against the signature: types, shapes, indices, value ranges, finite values, and the list count and values of a list of integer lists. |
+| A function gives a result or fails | A function can also add warnings with `out.warn`. A value that it cannot compute is NaN or infinity. `GspComponent` shows each warning on the component. |
+| `GeoSharPlusNET.dll`, `GeoSharPlusCPP.dll` and `Google.FlatBuffers.dll` in each plugin | The C# core is compiled into the plugin assembly. The native library has a name that the plugin selects. |
+| A function returns `bool`. It gives no message. | A call returns a status and a message. A C++ exception does not leave the library. |
+| C# releases native buffers with `Marshal.FreeCoTaskMem` | The native library releases its buffers. C# code does not see them. |
+| The plugin edits its copy of the core files | `core/` is read-only. `gsp.lock` records its hashes. |
+| `scripts/sync-upstream.ps1` | `python3 core/tools/gsp.py update` |
+| The core needs vcpkg, Eigen, libigl and FlatBuffers | The core has no dependency. The plugin adds its own dependencies. |
+| No test of the functions of a plugin | Case files replay each function on Windows and macOS. Generic tests check threads and bad input. |
+| No list of the native functions | The tool writes `INTERFACE.md` and `plugin/NativeApi.g.cs` from the signatures. |
+
+### Procedure: move a version 1 plugin to version 2
+
+Do the work on a branch. Keep the version 1 folders until the first `check`
+passes. Delete them only after that check.
+
+1. Get a checkout of GeoSharPlus at the tag `v2.0.0`. This procedure calls its
+   path `<gsp>`.
+2. Install the core. Run this command in the root of the plugin repository:
+   `python3 <gsp>/core/tools/gsp.py --root . update --from <gsp>`
+   The command creates `core/` and `gsp.lock`.
+3. Create `Directory.Build.props` in the root. Set `GspNativeName` to a name
+   that no other plugin uses, for example `IgMeshNative`.
+4. Copy `<gsp>/native/CMakeLists.txt`,
+   `<gsp>/native/CMakePresets.json` and
+   `<gsp>/native/cmake/FindOrFetchEigen.cmake` to the matching paths in
+   `native/`. `CMakeLists.txt` includes this CMake file. Change the target name
+   to the value of `GspNativeName`. Move the C++ sources of the plugin to
+   `native/src/`.
+   If the plugin uses vcpkg:
+   - Set the environment variable `VCPKG_ROOT` to the vcpkg checkout.
+   - Put `native/vcpkg.json` in manifest mode. Include a `builtin-baseline`.
+     Remove `flatbuffers` from the dependencies.
+   - In each configure preset, set
+     `CMAKE_TOOLCHAIN_FILE` to
+     `$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake`.
+   - Set `VCPKG_TARGET_TRIPLET` to `arm64-osx` for macOS or
+     `x64-windows-static-md` for Windows.
+   - Remove the `FindOrFetchEigen.cmake` include from
+     `native/CMakeLists.txt`. Add `find_package(Eigen3 CONFIG REQUIRED)` and
+     `find_package(libigl CONFIG REQUIRED)`. Link `Eigen3::Eigen` and
+     `igl::igl_core` to the native target.
+   For a plugin without vcpkg, keep the copied `FindOrFetchEigen.cmake` include.
+   This helper finds Eigen 3 or downloads it if it is not installed.
+5. Convert each exported C++ function. Use the first table below. Declare
+   each input and each output in the signature. `core/AGENTS.md` has the table
+   of the declarations. Build the native library with the platform preset.
+   Run `python3 core/tools/gsp.py interface`. It writes `INTERFACE.md` and
+   `plugin/NativeApi.g.cs`.
+6. Convert the C# code. Use the second table below and call the generated
+   method in `NativeApi` from each component. Delete the classes that
+   contain `DllImport` declarations. If a version 1 component keeps a native
+   handle or a mesh in a `static` field, remove the field. All instances of
+   the component share a `static` field, so two instances on one canvas can
+   use the data of each other. The core cache replaces the field: the
+   component sends its inputs in each call.
+7. Change the plugin project file:
+   - Remove the reference to `GeoSharPlusNET` and to `Google.FlatBuffers`.
+   - Set `GspRhino` and `GspGrasshopper` to `true`.
+   - Set `GspPackageDir` to `artifacts/plugin/` in the repository root.
+   - Add `<Import Project="../core/cs/Gsp.targets" />` as the last element.
+   - Remove the build steps and the scripts that copy the native library.
+8. Create the test project in `tests/` from `<gsp>/tests/`. Delete the example
+   tests and the example case files that the copy brings. Write a test for
+   each function and record its case file. `core/AGENTS.md` gives the
+   procedure.
+9. Run `python3 core/tools/gsp.py check`. Do not delete the version 1 files
+   until this first check passes.
+10. Delete the version 1 folders and files: `GeoSharPlusCPP/`,
+   `GeoSharPlusNET/`, `generated/`, `cppPrebuild/`,
+   `scripts/sync-upstream.ps1` and `UPSTREAM_FILES.md`.
+11. Run `python3 core/tools/gsp.py check` again. All steps must pass after the
+    version 1 files are gone.
+12. Write `tests/rhino_smoke.py` from `<gsp>/tests/rhino_smoke.py`, with one
+    test for each component. Start Rhino 8 and run
+    `python3 core/tools/gsp_rhino.py`. Do this on Windows and on macOS.
+    `core/AGENTS.md` has the rules.
+
+#### C++ changes
+
+| Version 1 | Version 2 |
+|-----------|-----------|
+| `GSP_API bool GSP_CALL name(const uint8_t* inBuffer, int inSize, uint8_t** outBuffer, int* outSize)` | `GSP_FUNCTION("<plugin>.<name>", in, out, <parameters>)` |
+| `GS::deserializeMesh(buffer, size, mesh)` | Declare `gsp::input_mesh()`. Read with `gsp::read_mesh(in)`. Use `gsp::map(mesh.V)` for a view or `gsp::to_eigen<Eigen::MatrixXd>(mesh.V)` for a copy. |
+| `GS::deserializePointArray(...)` | Declare `gsp::input_points("P")`. Read with `in.f64("P", 3)`. |
+| `GS::deserializeNumberArray(...)` | Declare `gsp::input("values", gsp::f64).cols(1)`. Read with `in.f64("values")`. |
+| An array of vertex indices | Declare `gsp::input("indices", gsp::i32).cols(1).index_of("V")`. Read with `in.i32("indices")`. |
+| `GS::deserializeNestedIntArray(...)` | Declare `gsp::input_ragged("lists")`. Read with `in.ragged_i32("lists")`. |
+| An added parameter such as `double threshold` | Declare `gsp::input_scalar("threshold", gsp::f64)`. Read with `in.scalar<double>("threshold")`. |
+| An added integer size or count such as `count` | Declare `gsp::input_scalar("count", gsp::i32).range(min, max)`. Use `.any_value()` only if every value of the dtype is valid. |
+| A parameter `const char* filename` | Declare `gsp::input_string("path")`. Read with `in.str("path")`. |
+| `GS::serializeMesh(mesh, *outBuffer, *outSize)` | Declare `gsp::output_mesh()`. Write with `gsp::add_mesh(out, V, F)`. |
+| Two or more output buffers | Two or more declared outputs in `out` |
+| `return false;` | `throw gsp::Error("<what is wrong, with the values>")` |
+| A global cache and a handle that C# keeps | A `gsp::Cache` in the function. C# sends the inputs again in each call. |
+| Random numbers without a seed | Declare `gsp::input_scalar("seed", gsp::i64).any_value()`. Make a new generator from the seed in each call. |
+
+Version 1 functions did not validate the vertex indices of the faces. In
+version 2, `gsp::input_mesh()` and `index_of` make the core validate them
+before the function runs. The examples in `native/src/` show the declarations.
+
+#### C# changes
+
+| Version 1 | Version 2 |
+|-----------|-----------|
+| `Bridge.Function(buffer, buffer.Length, out IntPtr p, out int n)` | `NativeApi.MeshCentroid(mesh)`; the generated method builds the bundle and calls native code. |
+| `Wrapper.ToMeshBuffer(mesh)`, `Wrapper.ToPointArrayBuffer(points)`, `Wrapper.ToDoubleArrayBuffer(values)` | Pass the typed inputs to `NativeApi.<Method>(...)`. |
+| `Wrapper.FromMeshBuffer(bytes)`, `Wrapper.FromPointArrayBuffer(bytes)` | Read typed properties from the result, such as `result.Mesh` or `result.Centroid`. |
+| `Marshal.Copy`, `Marshal.FreeCoTaskMem`, `MarshalHelper.CopyAndFree` | Delete these calls. The generated method reads the output. |
+| `if (!success) ...` | The generated method throws `GspException`. `GspComponent` shows it as a component error. |
+
+### Differences in behaviour
+
+Examine each of these differences when you compare results with version 1.
+
+- **Vertex precision.** Version 1 read mesh vertices as single-precision
+  values (`mesh.Vertices[i]`). Version 2 reads double-precision values. Results
+  can be different after the seventh digit.
+- **Quads.** `AddMesh` writes 3 columns when all faces are triangles. It writes
+  4 columns when a mesh has a quad. A triangle in 4 columns is the row
+  (a, b, c, c). Generated methods use `MeshFaces.Quads` for `.quads()` and
+  `MeshFaces.Triangles` for `.triangles()`.
+- **Vertex order.** `Wrapper.FromMeshBuffer` called `Mesh.Compact()`, which
+  can remove vertices. `GetMesh` keeps each vertex and its index.
+- **Errors.** A version 1 function that failed returned `false`. A version 2
+  function gives a message. Change the code that tested for `null` results.
+- **Values that are not finite.** The core rejects NaN and infinity in each
+  `f64` and `f32` input and output. Add `.any_value()` to the declaration of
+  an output that can have these values, for example a curvature at a
+  degenerate vertex. Add `.any_value()` to the declaration of an input
+  that permits them.
+- **Inputs that are not declared.** The core rejects an input array that the
+  signature does not have. Send only the declared arrays.
+- **State between calls.** A version 2 function gives the same output for the
+  same input. A function that kept a handle or used random numbers without a
+  seed must change. The table of the C++ changes has the two replacements.
+- **Package content.** `gsp.py check-package` fails if the package contains an
+  assembly that Rhino supplies, for example `Ed.Eto.dll`, or a version 1 file.

@@ -1,0 +1,119 @@
+<!--
+  GeoSharPlus core: the MSBuild logic for the .NET project of a plugin.
+
+  Usage: set the properties, then import this file as the last element of the project file.
+
+    <PropertyGroup>
+      <GspRhino>true</GspRhino>
+      <GspGrasshopper>true</GspGrasshopper>
+    </PropertyGroup>
+    <Import Project="../core/cs/Gsp.targets" />
+
+  Properties:
+    GspNativeName   Required. The name of the native library, without "lib" and without an
+                    extension. Set it one time in Directory.Build.props.
+    GspRhino        true: compile core/cs/Rhino (needs RhinoCommon).
+    GspGrasshopper  true: compile core/cs/Grasshopper (needs Grasshopper).
+    GspTesting      true: compile core/cs/Testing (needs xunit.v3).
+    GspNativeDir    The folder that contains the built native library.
+                    Default: <repository>/artifacts/native/.
+    GspPackageDir   Optional. The folder that becomes the plugin package. The build deletes
+                    each .gha, .dll and .dylib file in this folder. Then it copies each .gha,
+                    .dll and .dylib file of the output folder to it.
+    GspCasesDir     The folder with the case files. Only GspTesting uses it.
+                    Default: <project folder>/cases/.
+
+  A relative path is relative to the project folder.
+
+  This file does these things:
+    - It compiles the C# core into the assembly of the project. There is no shared DLL.
+    - It writes the name of the native library into the assembly as assembly metadata.
+    - It copies the native library to the output folder after each build.
+-->
+<Project InitialTargets="GspCheckProperties">
+
+  <!--
+    The targets use these absolute paths, which end with a slash. They are separate
+    properties because a project cannot change a property from the command line (-p).
+  -->
+  <PropertyGroup>
+    <_GspCsDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)'))</_GspCsDir>
+    <_GspRepoDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</_GspRepoDir>
+    <_GspProjectDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)'))</_GspProjectDir>
+
+    <_GspNativeDir>$(_GspRepoDir)artifacts/native/</_GspNativeDir>
+    <_GspNativeDir Condition="'$(GspNativeDir)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(GspNativeDir)'))</_GspNativeDir>
+    <_GspCasesDir>$(_GspProjectDir)cases/</_GspCasesDir>
+    <_GspCasesDir Condition="'$(GspCasesDir)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(GspCasesDir)'))</_GspCasesDir>
+    <_GspPackageDir Condition="'$(GspPackageDir)' != ''">$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(GspPackageDir)'))</_GspPackageDir>
+
+    <!-- The core calls the native library through function pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    The core source files. The Remove prevents a second copy of a file if the project
+    folder contains the core folder.
+  -->
+  <ItemGroup>
+    <Compile Remove="$(_GspCsDir)**/*.cs" />
+    <Compile Include="$(_GspCsDir)Gsp/**/*.cs" Link="Gsp/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(_GspCsDir)Rhino/**/*.cs" Link="Gsp/Rhino/%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(GspRhino)' == 'true'" />
+    <Compile Include="$(_GspCsDir)Grasshopper/**/*.cs" Link="Gsp/Grasshopper/%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(GspGrasshopper)' == 'true'" />
+    <Compile Include="$(_GspCsDir)Testing/**/*.cs" Link="Gsp/Testing/%(RecursiveDir)%(Filename)%(Extension)" Condition="'$(GspTesting)' == 'true'" />
+  </ItemGroup>
+
+  <!-- Gsp.Native reads the library name from this attribute. The generic tests read the case folder. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>GspNativeName</_Parameter1>
+      <_Parameter2>$(GspNativeName)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(GspTesting)' == 'true'">
+      <_Parameter1>GspCasesDir</_Parameter1>
+      <_Parameter2>$(_GspCasesDir)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <Target Name="GspCheckProperties">
+    <Error Condition="'$(GspNativeName)' == ''"
+           Text="GspNativeName is not set. Set it in Directory.Build.props at the repository root, for example &lt;GspNativeName&gt;MyPluginNative&lt;/GspNativeName&gt;. It is the name of the native library without 'lib' and without an extension." />
+    <Error Condition="'$(GspNativeName)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(GspNativeName)', '^[A-Za-z0-9_][A-Za-z0-9_.-]*$'))"
+           Text="GspNativeName is '$(GspNativeName)'. Use only letters, digits, '_', '.' and '-'." />
+    <Error Condition="'$(GenerateAssemblyInfo)' == 'false'"
+           Text="GenerateAssemblyInfo is false. Gsp.targets needs it: the build writes GspNativeName into the assembly as an assembly attribute. Remove the setting from the project file." />
+  </Target>
+
+  <!-- Copies the native library to the output folder. The target runs after each build. -->
+  <Target Name="GspCopyNative" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <ItemGroup>
+      <_GspNativeFile Include="$(_GspNativeDir)$(GspNativeName).dll" Condition="Exists('$(_GspNativeDir)$(GspNativeName).dll')" />
+      <_GspNativeFile Include="$(_GspNativeDir)lib$(GspNativeName).dylib" Condition="Exists('$(_GspNativeDir)lib$(GspNativeName).dylib')" />
+    </ItemGroup>
+    <Warning Condition="'@(_GspNativeFile)' == ''"
+             Text="The native library was not found: $(_GspNativeDir) contains no $(GspNativeName).dll and no lib$(GspNativeName).dylib. Build it first: cd native &amp;&amp; cmake --preset macos &amp;&amp; cmake --build --preset macos (on Windows, use the preset 'windows')." />
+    <Copy SourceFiles="@(_GspNativeFile)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    Fills the package folder. The target deletes the plugin files of an earlier build first,
+    so an old file cannot stay in the package. It deletes only the file types that it copies,
+    and only in the folder itself. It never deletes a folder: a wrong GspPackageDir must not
+    remove source files.
+  -->
+  <Target Name="GspPackage" AfterTargets="GspCopyNative" Condition="'$(_GspPackageDir)' != '' and '$(TargetFramework)' != ''">
+    <PropertyGroup>
+      <_GspTargetDir>$([MSBuild]::NormalizeDirectory('$(TargetDir)'))</_GspTargetDir>
+    </PropertyGroup>
+    <Error Condition="'$(_GspPackageDir)' == '$(_GspTargetDir)'"
+           Text="GspPackageDir is the output folder of the project ($(_GspTargetDir)). Select a different folder, for example &lt;repository&gt;/artifacts/plugin/." />
+    <ItemGroup>
+      <_GspPackageFile Include="$(_GspTargetDir)*.gha;$(_GspTargetDir)*.dll;$(_GspTargetDir)*.dylib" />
+      <_GspOldPackageFile Include="$(_GspPackageDir)*.gha;$(_GspPackageDir)*.dll;$(_GspPackageDir)*.dylib" />
+    </ItemGroup>
+    <Delete Files="@(_GspOldPackageFile)" />
+    <Copy SourceFiles="@(_GspPackageFile)" DestinationFolder="$(_GspPackageDir)" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -> package folder $(_GspPackageDir) (@(_GspPackageFile->Count()) files)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tests of the igMesh native functions. They do not need Rhino.
+
+    Run:     dotnet test tests
+    Record:  GSP_RECORD_DIR="$PWD/tests/cases" dotnet test tests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- An xunit.v3 test project is an executable. -->
+    <OutputType>Exe</OutputType>
+
+    <!-- GspTesting adds GspCase and the generic tests that run for each native function. -->
+    <GspTesting>true</GspTesting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../plugin/EdgeMapLayout.cs" Link="Plugin/EdgeMapLayout.cs" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <Import Project="../core/cs/Gsp.targets" />
+
+</Project>
