@@ -391,6 +391,8 @@ solved.expect_no_messages()
 gsp.expect_close(solved.value(1), 6.0, "the area")
 ```
 
+The first argument of `plugin.solve` is a class name or a component instance.
+Give an instance to solve a component after it read saved data with `Read()`.
 An input of `plugin.solve` is a value, a list of values, or `None` for an input
 without data. A value is a `bool`, an `int`, a `float`, a `str`, a `Mesh`, a
 `Point3d`, a `Vector3d`, a `Plane`, a `Line`, a `Transform`, a `Curve`, a

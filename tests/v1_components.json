@@ -1,0 +1,1079 @@
+{
+  "source": "igMesh 0.6.5 (Yak package), read in Rhino 8.38 on macOS on 2026-12-21",
+  "library_id": "9adf88b1-427d-4ce4-b72b-288d09821271",
+  "components": [
+    {
+      "guid": "97a612f9-3fb9-4eb4-a4ed-ec988ac8dab6",
+      "class": "igmInfoExporter",
+      "name": "igMesh Libarary Info",
+      "nickname": "igLibInfo",
+      "category": "igMesh",
+      "subcategory": "00::info",
+      "exposure": "primary",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "Info",
+          "nickname": "info",
+          "type": "Param_String",
+          "access": "item",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "0b92e0c5-64a1-4edb-97dc-c8df9f9b088c",
+      "class": "IGM_read_triangle_mesh",
+      "name": "Load TriMesh",
+      "nickname": "igLoadMesh",
+      "category": "igMesh",
+      "subcategory": "01::Info+IO",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "File Location",
+          "nickname": "file",
+          "type": "Param_String",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "80bb92aa-6cc4-4cd0-bfa8-a841ecbb9da8",
+      "class": "IGM_mesh_info",
+      "name": "Mesh Info",
+      "nickname": "igMeshInfo",
+      "category": "igMesh",
+      "subcategory": "01::Info+IO",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Vertex",
+          "nickname": "V",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Face",
+          "nickname": "F",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Centroid",
+          "nickname": "cen",
+          "type": "Param_Point",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Volume",
+          "nickname": "vol",
+          "type": "Param_Number",
+          "access": "item",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "fcaceca2-c358-4fc0-8b48-f3d31e861bca",
+      "class": "IGM_write_triangle_mesh",
+      "name": "Save TriMesh",
+      "nickname": "igSaveMesh",
+      "category": "igMesh",
+      "subcategory": "01::Info+IO",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "File Path",
+          "nickname": "path",
+          "type": "Param_String",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Try Save",
+          "nickname": "T",
+          "type": "Param_Boolean",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Success",
+          "nickname": "S",
+          "type": "Param_String",
+          "access": "item",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "532f1fab-c27e-4795-99d4-efb55cabc1d4",
+      "class": "IGM_barycenter",
+      "name": "Barycenter",
+      "nickname": "igBarycenter",
+      "category": "igMesh",
+      "subcategory": "02::Properties",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Barycenters",
+          "nickname": "BC",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "a393245d-7c44-4437-b808-8c375e5e6ec4",
+      "class": "IGM_normals_corner",
+      "name": "Corner Normal",
+      "nickname": "igNormals_C",
+      "category": "igMesh",
+      "subcategory": "02::Properties",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Degree Threshold",
+          "nickname": "t",
+          "type": "Param_Number",
+          "access": "item",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Corner Normals",
+          "nickname": "CN",
+          "type": "Param_Vector",
+          "access": "tree",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "362d6e4a-81ce-4613-8e71-62019f8aff3d",
+      "class": "IGL_normals_edge",
+      "name": "Edge Normal",
+      "nickname": "iNormals_E",
+      "category": "igMesh",
+      "subcategory": "02::Properties",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Weighting Type",
+          "nickname": "w",
+          "type": "Param_Integer",
+          "access": "item",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Edge Normal",
+          "nickname": "EN",
+          "type": "Param_Vector",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Edge End Index into Vertex List",
+          "nickname": "EI",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Edge Index",
+          "nickname": "EMAP",
+          "type": "Param_Integer",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "3b03e8b2-ffd3-4679-b94e-3582f485a877",
+      "class": "IGM_normals_face",
+      "name": "Face Normal",
+      "nickname": "igNormals_F",
+      "category": "igMesh",
+      "subcategory": "02::Properties",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Face Normals",
+          "nickname": "FN",
+          "type": "Param_Vector",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "51a9a99e-207d-4cb7-b49d-f89bab1b446a",
+      "class": "IGM_normals_vert",
+      "name": "Vertex Normal",
+      "nickname": "igNormals_V",
+      "category": "igMesh",
+      "subcategory": "02::Properties",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Vertex Normals",
+          "nickname": "VN",
+          "type": "Param_Vector",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "f4983646-592d-475a-bce2-f57767095810",
+      "class": "IGM_BoundEdge",
+      "name": "Boundary Edge",
+      "nickname": "igBoundEdge",
+      "category": "igMesh",
+      "subcategory": "03::Adjacency+Bound",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Boundary edges.",
+          "nickname": "E",
+          "type": "Param_Line",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Vertex Indices of the boundary edges.",
+          "nickname": "EV",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Boundary Triangle indices.",
+          "nickname": "T",
+          "type": "Param_Integer",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "3a2adc95-6fdb-41cc-8b5b-a611ae4b08e9",
+      "class": "IGM_BoundLoop",
+      "name": "Boundary Loop Points",
+      "nickname": "igBoundLoop",
+      "category": "igMesh",
+      "subcategory": "03::Adjacency+Bound",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Boundary Index",
+          "nickname": "B",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Boundary Point",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "tree",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "f2947234-060d-44de-bd8f-f9601b0e780f",
+      "class": "IGM_tri_tri_adjacency",
+      "name": "Triangle-Triangle Adjacency",
+      "nickname": "igAdjTT",
+      "category": "igMesh",
+      "subcategory": "03::Adjacency+Bound",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Adjacency T-T index",
+          "nickname": "TT",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Adjacency T-T edge index",
+          "nickname": "TTI",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "32c63b12-c43f-40fb-913c-9df607e43305",
+      "class": "IGM_vert_tri_adjacency",
+      "name": "Vertex-Triangle Adjacency",
+      "nickname": "igAdjVT",
+      "category": "igMesh",
+      "subcategory": "03::Adjacency+Bound",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Adjacency V-T",
+          "nickname": "VT",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Adjacency V-T",
+          "nickname": "VTI",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "911ef079-7033-43b6-ad57-1d385c5b8406",
+      "class": "IGM_vert_vert_adjacency",
+      "name": "Vertex-Vertex Adjacency",
+      "nickname": "iAdjVV",
+      "category": "igMesh",
+      "subcategory": "03::Adjacency+Bound",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Adjacency Idices",
+          "nickname": "VV",
+          "type": "Param_Integer",
+          "access": "tree",
+          "optional": false
+        },
+        {
+          "name": "Adjacency Vertices",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "tree",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "ff648905-f144-4d2e-b443-d51bc7b83258",
+      "class": "IGM_mapColorFace",
+      "name": "Mesh Colours ~ Face",
+      "nickname": "igMeshColourFace",
+      "category": "igMesh",
+      "subcategory": "04::Mapping",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Color",
+          "nickname": "FC",
+          "type": "Param_Colour",
+          "access": "list",
+          "optional": false
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "guid": "a0ee589c-082d-4ca1-bdfe-f5e3a3ddd6c8",
+      "class": "IGM_remap_FtoV",
+      "name": "Remap Faces To Vertices",
+      "nickname": "igRemapFV",
+      "category": "igMesh",
+      "subcategory": "04::Mapping",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Scalar",
+          "nickname": "S",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Remaped Scalar",
+          "nickname": "SV",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "b2743097-03cb-4897-968f-bdcc3e0f95fc",
+      "class": "IGM_remap_VtoF",
+      "name": "Remap Vertices To Faces",
+      "nickname": "igRemapVF",
+      "category": "igMesh",
+      "subcategory": "04::Mapping",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Scalar",
+          "nickname": "S",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Remaped Scalar",
+          "nickname": "SF",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "6d32480e-e790-4b3f-9ad5-1fb638b75ba4",
+      "class": "IGM_gaussian_curvature",
+      "name": "Gaussian Curvature",
+      "nickname": "igCurvatureGaussian",
+      "category": "igMesh",
+      "subcategory": "06::measure",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Curvature",
+          "nickname": "GK",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "449dc8bc-4b60-412e-aa5e-9fea06532c6d",
+      "class": "IGM_heat_geodesic_dist",
+      "name": "HeatGeo Distance",
+      "nickname": "igGeoDist",
+      "category": "igMesh",
+      "subcategory": "06::measure",
+      "exposure": "quarternary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Source",
+          "nickname": "S",
+          "type": "Param_Integer",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Re-compute",
+          "nickname": "B",
+          "type": "Param_Boolean",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Distance",
+          "nickname": "D",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "ab67cd8c-b15b-40b4-b052-e8d39ccc1ea5",
+      "class": "IGM_principal_curvature",
+      "name": "Principal Curvature",
+      "nickname": "igCurvaturePrincipal",
+      "category": "igMesh",
+      "subcategory": "06::measure",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "radius",
+          "nickname": "r",
+          "type": "Param_Integer",
+          "access": "item",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Principal Dir 1",
+          "nickname": "PD1",
+          "type": "Param_Vector",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Principal Dir 2",
+          "nickname": "PD2",
+          "type": "Param_Vector",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Principal Value 1",
+          "nickname": "PV1",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Principal Value 2",
+          "nickname": "PV2",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "864f0192-bba2-487c-85ec-0118e564d69d",
+      "class": "IGM_signed_distance",
+      "name": "Signed Distance",
+      "nickname": "igSignedDist",
+      "category": "igMesh",
+      "subcategory": "06::measure",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "QueryPoints",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "signed_type",
+          "nickname": "st",
+          "type": "Param_Integer",
+          "access": "item",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Signed Distance",
+          "nickname": "SD",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Closest Face Index",
+          "nickname": "FI",
+          "type": "Param_Integer",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Closest Point",
+          "nickname": "CP",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "c5c7b5c0-2cb4-48e6-903d-0e186c6de25d",
+      "class": "IGM_winding_number",
+      "name": "Winding Number",
+      "nickname": "igWindingNum",
+      "category": "igMesh",
+      "subcategory": "06::measure",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "QueryPoints",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Winding Number",
+          "nickname": "W",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "bc1ad1ab-be4f-4b3e-9beb-b15729db8b53",
+      "class": "IGM_paramHarmonic",
+      "name": "Harmonic Parametrization.",
+      "nickname": "igParamHarmonic",
+      "category": "igMesh",
+      "subcategory": "07::parametrization",
+      "exposure": "hidden",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Order",
+          "nickname": "K",
+          "type": "Param_Integer",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "UV Coordinates",
+          "nickname": "UV",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "35e7181a-b972-11ec-8422-0242ac120002",
+      "class": "IGM_constrained_scalar",
+      "name": "Constrained Scalar",
+      "nickname": "igConstrainedScalar",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Constraint Index",
+          "nickname": "conI",
+          "type": "Param_Integer",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Constraint Value",
+          "nickname": "conV",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Mesh Scalar",
+          "nickname": "S",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "e70efc9e-e42f-453d-bcdf-e73dbdddbf70",
+      "class": "IGM_isoline_scalar",
+      "name": "Isoline",
+      "nickname": "igIsoline",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Mesh Scalar",
+          "nickname": "S",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Isoline t",
+          "nickname": "t",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Isoline Point",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "tree",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "f6f25007-3035-423c-b21f-bb4976333f91",
+      "class": "IGM_meshClosestPtNorm",
+      "name": "Mesh Closest Point Normal",
+      "nickname": "igClosestPtNorm",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Point",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Closest Point",
+          "nickname": "CP",
+          "type": "Param_Point",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Normal",
+          "nickname": "N",
+          "type": "Param_Vector",
+          "access": "item",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "6a3ca764-4429-4240-82b5-9dd1634b7b1c",
+      "class": "IGM_planeDisplay",
+      "name": "Plane Coordinate Display",
+      "nickname": "igPlaneDisp",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "primary",
+      "inputs": [
+        {
+          "name": "Plane",
+          "nickname": "P",
+          "type": "Param_Plane",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Scale",
+          "nickname": "S",
+          "type": "Param_Number",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "guid": "cc0fea73-0311-4a62-a383-a9423a0b314c",
+      "class": "IGM_quad_planarity",
+      "name": "Quad Mesh Planarity",
+      "nickname": "igQuadPlanarity",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "quarternary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Face Planarity",
+          "nickname": "FP",
+          "type": "Param_Number",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "923f1d6e-e4b0-46e2-b913-e78545bfd7ab",
+      "class": "IGM_quad_planarize",
+      "name": "Quad Mesh Planarize",
+      "nickname": "igQuadPlanarize",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "quarternary",
+      "inputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Iter",
+          "nickname": "I",
+          "type": "Param_Integer",
+          "access": "item",
+          "optional": true
+        },
+        {
+          "name": "Thres",
+          "nickname": "T",
+          "type": "Param_Number",
+          "access": "item",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Mesh",
+          "nickname": "M",
+          "type": "Param_Mesh",
+          "access": "item",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "guid": "5819dc11-ccff-41eb-b126-96c34911ddc1",
+      "class": "IGM_random_points",
+      "name": "Random Points",
+      "nickname": "igRndPt",
+      "category": "igMesh",
+      "subcategory": "09::Utils",
+      "exposure": "secondary",
+      "inputs": [
+        {
+          "name": "Geometry",
+          "nickname": "G",
+          "type": "Param_Geometry",
+          "access": "item",
+          "optional": false
+        },
+        {
+          "name": "Number",
+          "nickname": "N",
+          "type": "Param_Integer",
+          "access": "item",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Sampled Points",
+          "nickname": "P",
+          "type": "Param_Point",
+          "access": "list",
+          "optional": false
+        },
+        {
+          "name": "Face Index",
+          "nickname": "FI",
+          "type": "Param_Integer",
+          "access": "list",
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-![igMesh for Grasshopper in Rhino 8. The grid shows all 28 mesh processing icons.](../graphics/hero.png)
+![igMesh for Grasshopper in Rhino 8.](../graphics/hero.png)
 
 <p align="center">
   <a href="#installation">Install</a> ·
@@ -28,7 +28,7 @@ igMesh is developed for the architecture, design and fabrication community. It a
 The animation shows three definitions on the Grasshopper canvas, with the Rhino 8 viewport above them.
 
 - **Heat geodesic distance and isolines.** HeatGeo Distance calculates the geodesic distance from a source vertex, which moves over the bunny. Isoline traces curves of equal distance.
-- **Blue-noise sampling.** Random Points in uniform mode places evenly spaced points on the surface. The number of points increases from 100 to 3,000.
+- **Blue-noise sampling.** Blue Noise Points places evenly spaced points on the surface. The number of points increases from 100 to 3,000.
 - **Quad mesh planarization.** Quad Mesh Planarize moves the vertices to make each quad face planar. The colors show the deviation that Quad Mesh Planarity measures for each face.
 
 ![Surface samples on a bust, geodesic distances on a bunny, an isoline on a curved surface and a quad mesh before and after planarization.](../graphics/mesh_examples.png)
@@ -89,99 +89,98 @@ Most components call [libigl](https://libigl.github.io/) functions in a native C
 - **Isoline** traces level sets with igMesh's own C++ code. It joins the segments into polylines along the mesh edges.
 - **Load TriMesh** reads OBJ and PLY files with libigl. It reads OFF, STL, WRL and Medit `.mesh` files with igMesh's own parsers.
 - **Mesh Colours ~ Face**, **Mesh Closest Point Normal** and **Plane Coordinate Display** use only RhinoCommon.
-- **Random Points** also accepts Breps and planar closed curves. RhinoCommon converts them to meshes before libigl samples the points.
+- **Random Points** and **Blue Noise Points** also accept Breps and planar closed curves. RhinoCommon converts them to meshes before the native library samples the points.
+
+## Changes from 0.6.5
+
+- **Mesh Info** reports the volume of the mesh. 0.6.5 always reported 10. If the mesh is not closed, consistently oriented and manifold, the volume and the centroid are undefined, with a warning.
+- **Signed Distance** keeps the closest-point distance magnitude and uses a winding-number sign to classify inside and outside points.
+- **Edge Normal** directs each edge from its lower vertex index to its higher vertex index. The order of Edge Index is the same as in 0.6.5.
+- **Random Points** and **Blue Noise Points** are separate components. Both have a Seed input. The first samples randomly. The second enforces a minimum distance between samples.
+- The old **Random Points** component keeps its v1 identifier. It stays hidden and obsolete, and it keeps the Random and Uniform menu for old files. It uses the seed 0, so each solution gives the same points.
+- Mesh operations pass whole vertex and face arrays to native code. This reduces calls through RhinoCommon for each mesh element.
+- Undefined scalar and curvature results use NaN with a warning. Unreachable heat-geodesic distances use infinity. Invalid indices and unsupported calls report errors.
+- Heat geodesics accept multiple source vertices. They keep results for separate connected components and mark vertices without usable faces as undefined.
+- **Quad Mesh Planarity** gives 0 for a triangle face. 0.6.5 read outside the face data. **Quad Mesh Planarize** uses a new solver. It is faster, and its result differs from 0.6.5, but both results meet the planarity threshold. It returns the input positions when the mesh is already planar.
+- Mesh file readers report the format and byte position for malformed files. The Gmsh 2.2 reader accepts ASCII and binary input.
+- Harmonic Parametrization and scalar constraints support mixed triangle and quad meshes. Scalar remaps mark values with invalid source data as undefined.
 
 ## Building from source
 
-Use Visual Studio on Windows or Ninja and the .NET 8 SDK on Apple silicon Macs.
+Use the .NET 8 SDK, Python 3, CMake and a C++ compiler. Use vcpkg at the baseline in `native/vcpkg.json`.
+
+The examples below put vcpkg beside the igMesh checkout. You can use another vcpkg folder if `VCPKG_ROOT` points to it.
 
 ### Prepare the source
 
-Install Git and CMake. Start with a fresh checkout. The [presets](../GeoSharPlusCPP/CMakePresets.json) expect a `vcpkg` directory at the repository root.
+Clone vcpkg at the baseline recorded in the manifest. Then bootstrap it for your platform.
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/microsoft/vcpkg.git ..\vcpkg
+git -C ..\vcpkg checkout 5dfa11cf88a8da8877b54fcbc5f6db78bc13f75a
+..\vcpkg\bootstrap-vcpkg.bat
+$env:VCPKG_ROOT = (Resolve-Path ..\vcpkg).Path
+```
+
+**macOS**
 
 ```sh
-git clone https://github.com/xarthurx/igMesh.git
-cd igMesh
-git clone https://github.com/microsoft/vcpkg.git vcpkg
-git -C vcpkg checkout 5dfa11cf88a8da8877b54fcbc5f6db78bc13f75a
+git clone https://github.com/microsoft/vcpkg.git ../vcpkg
+git -C ../vcpkg checkout 5dfa11cf88a8da8877b54fcbc5f6db78bc13f75a
+../vcpkg/bootstrap-vcpkg.sh
+export VCPKG_ROOT="$(cd ../vcpkg && pwd)"
 ```
 
-This revision matches the [vcpkg manifest](../GeoSharPlusCPP/vcpkg.json). During configuration, vcpkg installs Eigen, libigl and FlatBuffers. CMake uses `flatc` to generate the C++ and C# files in `generated/GSP_FB/`.
+The manifest installs Eigen and libigl 2.6.0. The native build uses `x64-windows-static-md` on Windows and `arm64-osx` on Apple silicon.
 
-### Windows x64 · Complete plug-in
+### Build and check
 
-Use Visual Studio 2026 with **Desktop development with C++**, the .NET 8 SDK and [CMake 4.2 or later](https://cmake.org/cmake/help/latest/generator/Visual%20Studio%2018%202026.html). Open Developer PowerShell for Visual Studio in the repository root.
-
-```powershell
-.\vcpkg\bootstrap-vcpkg.bat
-$env:VCPKG_ROOT = (Resolve-Path .\vcpkg).Path
-$build = Join-Path $PWD 'GeoSharPlusCPP\build'
-$flatc = Join-Path $build 'vcpkg_installed\x64-windows\tools\flatbuffers\flatc.exe'
-cmake -S GeoSharPlusCPP -B $build -G 'Visual Studio 18 2026' -A x64 `
-  -DVCPKG_TARGET_TRIPLET=x64-windows "-Dflatbuffers_FLATC_EXECUTABLE=$flatc"
-cmake --build $build --config Release --target GeoSharPlusCPP
-MSBuild igMesh.slnx /restore /p:Configuration=Release /p:Platform=x64
-```
-
-The Visual Studio generator creates `GeoSharPlusCPP/build/GeoSharPlusCPP.vcxproj`, which `igMesh.slnx` references. The [pre-build script](../scripts/prebuild.ps1) copies the native DLL. The [post-build script](../scripts/postbuild.ps1) collects `igm.gha` and its dependencies in `bin/Release/net8.0/`.
-
-### macOS on Apple silicon · Complete plug-in
-
-Install the Xcode Command Line Tools, Ninja, CMake 3.31 or later and the .NET 8 SDK. Start in the repository root.
+Run the acceptance command from the repository root. It verifies the core, builds the native library, runs the C# tests, builds the plug-in and checks its files.
 
 ```sh
-./vcpkg/bootstrap-vcpkg.sh
-cd GeoSharPlusCPP
-cmake --preset macos-default
-cmake --build --preset macos-release
-cd ..
-dotnet build igm/igm.csproj -c Release -f net8.0
+python3 core/tools/gsp.py check
 ```
 
-CMake builds `GeoSharPlusCPP/build/libGeoSharPlusCPP.dylib` and copies it into `cppPrebuild/`. MSBuild copies the library beside `igm.gha` in `igm/bin/Release/net8.0/`. If MSBuild warns that the native library is missing, build the C++ project first.
+The build places `igm.gha` and the native library in `artifacts/plugin/`.
 
-After you install or update the plug-in, restart Rhino. Open `igLibInfo` in Grasshopper to check the version and the library path. Keep only one installation active.
+### Run the Rhino test
 
-### Windows x64 · Native library only
+Build the plug-in first. Then start Rhino 8 and run the test from the repository root.
 
-Install Ninja and CMake 3.31 or later. Use a separate checkout if you already configured `GeoSharPlusCPP/build` with Visual Studio. Ninja does not create the `.vcxproj` file for the solution.
-
-**Windows x64** requires the Visual C++ tools. Start in the repository root in an x64 developer shell.
-
-```powershell
-.\vcpkg\bootstrap-vcpkg.bat
-cd GeoSharPlusCPP
-cmake --preset windows-default
-cmake --build --preset windows-release
+```sh
+python3 core/tools/gsp_rhino.py
 ```
 
-The output is `GeoSharPlusCPP/build/GeoSharPlusCPP.dll`.
+The test reads `tests/v1_components.json`, checks component compatibility and solves each component in a hidden Grasshopper document. It writes its report to `artifacts/rhino-test/report.txt`.
 
-### Package a local Windows build
+### Build a Yak package
 
-Start in the repository root after the complete Windows build. Use a fresh output directory with `igm.gha`, its DLLs, `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. Run `spec` once to create `manifest.yml`. Check the package name and version before you run `build`.
+Install the Yak command-line tool that ships with Rhino 8. Build and prepare the package from the repository root.
 
-```powershell
-$yak = "$env:ProgramFiles\Rhino 8\System\Yak.exe"
-Set-Location .\bin\Release\net8.0
-& $yak spec
-Get-Content .\manifest.yml
-& $yak build --platform win
+```sh
+python3 scripts/prepare_yak_pkg.py
+python3 core/tools/gsp.py check-package artifacts/yak-package --require mac --native IgMeshNative
+cd artifacts/yak-package
+yak build --platform any
 ```
+
+The package folder contains `igm.gha`, the Windows and macOS native libraries, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`, `manifest.yml` and `pluginIcon.png`.
 
 ### Release a new version
 
-Set the new version in the plug-in, in [CITATION.cff](../CITATION.cff) and in this README with one command. The release date is today unless you add `--date YYYY-MM-DD`. Commit the change, then push a `v*` tag.
+Set the plug-in version, the citation version and the README version with one command. The release date is today unless you add `--date YYYY-MM-DD`.
 
 ```sh
-python scripts/version.py set 0.6.5
+python3 scripts/version.py set 0.6.5
 ```
 
-The [release workflow](workflows/build-release.yml) stops if the tag and these version entries differ. Otherwise it combines the Windows DLL and the macOS library with the managed plug-in. It publishes the resulting `any` package to Yak and GitHub Releases.
+The [release workflow](workflows/build-release.yml) checks version entries on a `v*` tag. It builds and checks both platforms, creates the Yak package and publishes the release.
 
 ### Component icons
 
-Edit the [SVG files](../graphics/icons) and follow the [icon export guide](../scripts/icons/README.md). Run `python scripts/icons/generate.py --check` to compare the PNGs with their sources. Only the icon tools and `scripts/version.py` require Python.
+Edit the [SVG files](../graphics/icons) and follow the [icon export guide](../scripts/icons/README.md). Run `uvx --with resvg-py==0.5.0 --with Pillow==11.3.0 python scripts/icons/generate.py --check` to compare the PNGs with their sources.
 
 ## Feedback and feature requests
 
@@ -191,7 +190,7 @@ The roadmap includes a half-edge data structure, vector fields on edges and mesh
 
 ## Acknowledgments
 
-Many igMesh components are built on [libigl](https://libigl.github.io/). The author is deeply grateful to the libigl developers for the library and for their helpful answers over the years. igMesh also uses [Eigen](https://eigen.tuxfamily.org/) and [FlatBuffers](https://flatbuffers.dev/). It exchanges geometry between C# and C++ through [GeoSharPlus](https://github.com/xarthurx/GeoSharPlus).
+Many igMesh components use [libigl](https://libigl.github.io/). The author thanks the libigl developers for the library and their helpful answers. igMesh also uses [Eigen](https://eigen.tuxfamily.org/) and the [GeoSharPlus 2 core](https://github.com/xarthurx/GeoSharPlus).
 
 ## License
 

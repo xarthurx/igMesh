@@ -1,19 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-	
+<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
-    <!-- Select the framework(s) you wish to target.
-        Rhino 8 Windows: net48, net7.0, net7.0-windows, net7.0-windows10.0.22000.0, etc
-        Rhino 8 Mac: net7.0, net7.0-macos, net7.0-macos12.0, etc
-    -->
-    <TargetFrameworks>net8.0</TargetFrameworks>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>igm</AssemblyName>
     <TargetExt>.gha</TargetExt>
-    <NoWarn>NU1701;NETSDK1086</NoWarn>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-  </PropertyGroup>
-  
-  <PropertyGroup>
-    <!-- Specifies information for Assembly and Yak -->
+    <Nullable>enable</Nullable>
+
     <Version>0.6.5</Version>
     <Title>igm</Title>
     <Company>Synestia LTD</Company>
@@ -22,32 +16,15 @@
     <Authors>Dr. Zhao MA</Authors>
     <NeutralLanguage>en</NeutralLanguage>
     <PackageTags>geometry;mesh-processing;computer graphics</PackageTags>
+
+    <GspRhino>true</GspRhino>
+    <GspGrasshopper>true</GspGrasshopper>
+    <GspPackageDir>$(MSBuildThisFileDirectory)../artifacts/plugin/</GspPackageDir>
   </PropertyGroup>
-  
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net8.0|AnyCPU'">
-    <IsPublishable>False</IsPublishable>
-  </PropertyGroup>
-  
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net8.0|AnyCPU'">
-    <IsPublishable>False</IsPublishable>
-  </PropertyGroup>
-  
-  <ItemGroup>
-    <Compile Remove="06_meshLaplacian.cs" />
-    <None Include="../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  
+
   <ItemGroup>
     <PackageReference Include="Grasshopper" Version="8.21.25188.17001" ExcludeAssets="runtime" />
-  </ItemGroup>
-  
-  <!-- Reference WinForms for .NET 7.0 on macOS -->
-  <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\GeoSharPlusNET\GeoSharPlusNET.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -56,29 +33,12 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-  </ItemGroup>
-  <ItemGroup>
     <EmbeddedResource Update="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
-  <Target Name="PreBuild" BeforeTargets="PreBuildEvent" Condition="'$(OS)' == 'Windows_NT'">
-    <Exec Command="powershell -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; '$(SolutionDir)scripts\prebuild.ps1' -TargetDir '$(TargetDir)' -SourceDir '$(SolutionDir)GeoSharPlusCPP\build\' -Configuration '$(Configuration)'&quot;" />
-  </Target>
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(OS)' == 'Windows_NT'">
-    <Exec Command="powershell -NonInteractive -ExecutionPolicy Bypass -Command &quot;&amp; '$(SolutionDir)scripts\postbuild.ps1' -TargetDir '$(TargetDir)' -SolutionDir '$(SolutionDir)' -Configuration '$(Configuration)'&quot;" />
-  </Target>
 
-  <Target Name="CopyMacNativeLibrary" AfterTargets="Build"
-          Condition="$([MSBuild]::IsOSPlatform('OSX'))">
-    <PropertyGroup>
-      <MacNativeLibraryPath>$(MSBuildProjectDirectory)/../cppPrebuild/libGeoSharPlusCPP.dylib</MacNativeLibraryPath>
-    </PropertyGroup>
-    <Copy SourceFiles="$(MacNativeLibraryPath)" DestinationFolder="$(TargetDir)"
-          SkipUnchangedFiles="true" Condition="Exists('$(MacNativeLibraryPath)')" />
-    <Warning Text="Managed-only build: $(MacNativeLibraryPath) is missing. Native calls need this dylib beside igm.gha."
-             Condition="!Exists('$(MacNativeLibraryPath)')" />
-  </Target>
+  <Import Project="../core/cs/Gsp.targets" />
 
 </Project>

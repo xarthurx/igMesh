@@ -8,6 +8,7 @@
   -->
   <PropertyGroup>
     <GspNativeName>IgMeshNative</GspNativeName>
+    <GspPluginDir>igm</GspPluginDir>
   </PropertyGroup>
 
 </Project>

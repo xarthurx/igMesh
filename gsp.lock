@@ -1,7 +1,7 @@
 {
   "core_version": "2.0.0",
   "files": {
-    "AGENTS.md": "1b68cf874397eb6be024d0c77fc2de2dcab7806e88d763b2e6f6c4344ea863de",
+    "AGENTS.md": "f1035192197cb0be5e107a2020e06e3cc6408235da32fc101a1515e0ff066ac9",
     "LICENSE": "d9700c0a2e5e91fb7455112a216b8b46fea8d2cb4df1d7763e3f27d11eb02415",
     "SPEC.md": "ccd7008eeeae8c6ce2681f9e34c72ba615d9e870ac11483bc52314f8291457b1",
     "UPGRADING.md": "dd719833af45120f87ae0e13767e5901e50dbe8daf045f7f59fabadefd7ee1cd",
@@ -42,6 +42,6 @@
     "tools/gsp.py": "3816063d0e8322f9fef2b5d0d0c28f03294667e0451b6b0d557e19b3a569c220",
     "tools/gsp_csharp.py": "3cbab649f21db866d1b9da84b01186238ec9290027e0a0f9c7d55597acaac6a7",
     "tools/gsp_rhino.py": "e7c3c941073be4746c2a9cdf95aefe46cdb7db40b6c581e1ecb93e0674ba703f",
-    "tools/rhino_harness.py": "a3e1e7cce2abc8250b957ae29bc29671987f59ddf83acb89739c39a1eb70dd37"
+    "tools/rhino_harness.py": "c65e6177ace05bf0941090a541bc5e287f1dfde6e804752446fcc47731bc48db"
   }
 }

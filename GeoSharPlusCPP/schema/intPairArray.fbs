@@ -1,9 +1,0 @@
-include "base.fbs";
-
-namespace GSP.FB;
-
-table IntPairArrayData {
-  pairs:[Vec2i];
-}
-
-root_type IntPairArrayData;

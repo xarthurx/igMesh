@@ -306,19 +306,25 @@ class Plugin:
     def solve(self, component, inputs):
         """Solve one component in a Grasshopper document that is not shown.
 
-        `component` is the class name. `inputs` has one item for each input parameter, in
-        their sequence: a value, a list of values, or None for an input without data. A
-        value is a bool, an int, a float, a str, a Mesh, a Point3d, a Vector3d, a Plane, a
-        Line, a Transform, a Curve, a Brep or a System.Drawing.Color.
+        `component` is the class name, or a component instance, for example one that read
+        saved data with Read(). `inputs` has one item for each input parameter, in their
+        sequence: a value, a list of values, or None for an input without data. A value is a
+        bool, an int, a float, a str, a Mesh, a Point3d, a Vector3d, a Plane, a Line, a
+        Transform, a Curve, a Brep or a System.Drawing.Color.
         """
-        instance = System.Activator.CreateInstance(self.find_type(component))
+        if isinstance(component, str):
+            instance = System.Activator.CreateInstance(self.find_type(component))
+            label = component
+        else:
+            instance = component
+            label = str(instance.GetType().Name)
         document = GH_Document()
         try:
             document.AddObject(instance, False)
             targets = instance.Params.Input
             if len(inputs) > targets.Count:
                 raise RuntimeError(
-                    f"{component} has {targets.Count} inputs, "
+                    f"{label} has {targets.Count} inputs, "
                     f"but the test gives {len(inputs)}"
                 )
             for index, values in enumerate(inputs):
@@ -379,7 +385,12 @@ class Plugin:
         )
 
     def check_components(self, report):
-        """Test: Grasshopper can make each component, and each component has complete data."""
+        """Test: Grasshopper can make each component, and each component has complete data.
+
+        No component of a different plugin in this Rhino can have the ComponentGuid of a
+        component of the plugin. An installed version of the same plugin (the same
+        GH_AssemblyInfo Id) can have it: a new version keeps the identifiers of the old one.
+        """
         problems = []
         server = Grasshopper.Instances.ComponentServer
         info_base = clr.GetClrType(Grasshopper.Kernel.GH_AssemblyInfo)
@@ -392,8 +403,10 @@ class Plugin:
             problems.append(
                 f"the plugin has {len(infos)} GH_AssemblyInfo classes, but it must have 1"
             )
+        plugin_ids = set()
         for info_type in infos:
             info = System.Activator.CreateInstance(info_type)
+            plugin_ids.add(str(info.Id))
             if not str(info.Name):
                 problems.append(info_type.Name + " has no name")
             if info.Id == System.Guid.Empty:
@@ -406,6 +419,7 @@ class Plugin:
         if not components:
             problems.append("the plugin has no public component class")
         seen = {}
+        installed = {}
         for component_type in components:
             name = str(component_type.Name)
             if component_type.GetConstructor(System.Type.EmptyTypes) is None:
@@ -427,12 +441,13 @@ class Plugin:
             proxy = server.EmitObjectProxy(guid)
             if proxy is not None:
                 library = server.FindAssemblyByObject(guid)
-                other = (
-                    str(library.Name) if library is not None else "a different plugin"
-                )
-                if library is None or str(library.Name) != str(
-                    self.assembly.GetName().Name
-                ):
+                if library is not None and str(library.Id) in plugin_ids:
+                    version = f"{library.Name} {library.Version}"
+                    installed[version] = installed.get(version, 0) + 1
+                else:
+                    other = (
+                        str(library.Name) if library is not None else "a different plugin"
+                    )
                     problems.append(
                         f"{name} has the ComponentGuid of a component of {other} in this Rhino"
                     )
@@ -442,6 +457,11 @@ class Plugin:
                     or not str(parameter.NickName or "").strip()
                 ):
                     problems.append(name + " has a parameter without a name")
+        for version, count in sorted(installed.items()):
+            report.info(
+                f"installed version of this plugin: {version} has the ComponentGuid of "
+                f"{count} components"
+            )
         expect(not problems, "; ".join(problems))
 
     def check_mesh_adapter(self, report):

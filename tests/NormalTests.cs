@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using Gsp;
-using IgMeshTrial;
+using igm;
 using Xunit;
 
 namespace IgMesh.Tests;
