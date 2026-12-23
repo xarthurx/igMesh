@@ -54,6 +54,9 @@ public sealed class IGM_vert_tri_adjacency : GspComponent {
       foreach (int corner in result.Corner[i]) cornerTree.Append(new GH_Integer(corner), path);
     }
 
+    if (MeshComponentRemarks.TryGetTriangleSplitRemark(mesh, out string remark)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, remark);
+    }
     da.SetDataTree(0, faceTree);
     da.SetDataTree(1, cornerTree);
   }

@@ -235,7 +235,10 @@ public sealed class RandomPointsComponent : GspComponent {
 
     NativeApi.RandomPointsResult result = NativeApi.RandomPoints(mesh, count, seed);
     da.SetDataList(0, result.P);
-    da.SetDataList(1, result.Face);
+    da.SetDataList(1, TriangleFaceIndexMapping.ToInputFaceIndices(mesh, result.Face));
+    if (MeshComponentRemarks.TryGetTriangleSplitRemark(mesh, out string remark)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, remark);
+    }
   }
 }
 
@@ -291,7 +294,10 @@ public sealed class BlueNoisePointsComponent : GspComponent {
 
     NativeApi.BlueNoisePointsResult result = NativeApi.BlueNoisePoints(mesh, count, seed);
     da.SetDataList(0, result.P);
-    da.SetDataList(1, result.Face);
+    da.SetDataList(1, TriangleFaceIndexMapping.ToInputFaceIndices(mesh, result.Face));
+    if (MeshComponentRemarks.TryGetTriangleSplitRemark(mesh, out string remark)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, remark);
+    }
   }
 }
 

@@ -54,8 +54,12 @@ public sealed class IGM_signed_distance : GspComponent {
 
     NativeApi.SignedDistanceResult result =
         NativeApi.SignedDistance(mesh, queryPoints, signType);
+    int[] faceIndices = TriangleFaceIndexMapping.ToInputFaceIndices(mesh, result.Face);
     da.SetDataList(0, result.Distance);
-    da.SetDataList(1, result.Face);
+    da.SetDataList(1, faceIndices);
     da.SetDataList(2, result.ClosestPoint);
+    if (MeshComponentRemarks.TryGetTriangleSplitRemark(mesh, out string remark)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, remark);
+    }
   }
 }

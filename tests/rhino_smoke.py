@@ -82,6 +82,114 @@ def triangle_grid(cells=3, height=None):
     return gsp.make_mesh(vertices, faces)
 
 
+def quad_grid():
+    cells = 4
+    vertices = [
+        (float(i), float(j), 0.15 * i * j)
+        for j in range(cells + 1)
+        for i in range(cells + 1)
+    ]
+    faces = []
+    side = cells + 1
+    for j in range(cells):
+        for i in range(cells):
+            a = j * side + i
+            b = a + 1
+            d = a + side
+            c = d + 1
+            faces.append((a, b, c, d))
+    return gsp.make_mesh(vertices, faces)
+
+
+def triangulated_copy(mesh):
+    duplicate = mesh.DuplicateMesh()
+    duplicate.Faces.ConvertQuadsToTriangles()
+    return duplicate
+
+
+def triangle_source_faces(mesh, triangles):
+    input_face_count = mesh.Faces.Count
+    triangle_faces = [triangles.Faces[row] for row in range(triangles.Faces.Count)]
+    sources = list(range(input_face_count))
+    appended_row = input_face_count
+    for face_index in range(input_face_count):
+        input_face = mesh.Faces[face_index]
+        if not input_face.IsQuad:
+            continue
+        quad_vertices = {
+            input_face.A,
+            input_face.B,
+            input_face.C,
+            input_face.D,
+        }
+        if len(quad_vertices) != 4 or appended_row >= triangles.Faces.Count:
+            continue
+        appended_face = triangle_faces[appended_row]
+        appended_vertices = {appended_face.A, appended_face.B, appended_face.C}
+        first_face = triangle_faces[face_index]
+        first_vertices = {first_face.A, first_face.B, first_face.C}
+        if (
+            appended_vertices <= quad_vertices
+            and first_vertices | appended_vertices == quad_vertices
+        ):
+            sources.append(face_index)
+            appended_row += 1
+    if appended_row != triangles.Faces.Count:
+        raise AssertionError(
+            f"appended triangle row {appended_row} has no matching input quad"
+        )
+    return sources
+
+
+def canonical_number(value):
+    number = float(value)
+    return ("float", "nan") if math.isnan(number) else number
+
+
+def canonical_output_value(value):
+    if value is None or isinstance(value, (bool, int, str, bytes)):
+        return value
+    if isinstance(value, float):
+        return canonical_number(value)
+    if all(hasattr(value, axis) for axis in "XYZ"):
+        return (
+            "xyz",
+            canonical_number(value.X),
+            canonical_number(value.Y),
+            canonical_number(value.Z),
+        )
+    if hasattr(value, "From") and hasattr(value, "To"):
+        return ("line", canonical_output_value(value.From), canonical_output_value(value.To))
+    type_name = str(value.GetType().FullName) if hasattr(value, "GetType") else ""
+    if type_name in ("System.Int32", "System.Int64"):
+        return int(value)
+    if type_name in ("System.Double", "System.Single"):
+        return canonical_number(value)
+    if isinstance(value, (list, tuple)):
+        return [canonical_output_value(item) for item in value]
+    return value
+
+
+def expect_solution_output_equal(actual, expected, output_index, label, source_faces=None):
+    gsp.expect_equal(
+        actual.paths(output_index), expected.paths(output_index), label + " branch paths"
+    )
+    expected_branches = expected.branches(output_index)
+    if source_faces is not None:
+        expected_branches = [
+            [
+                source_faces[int(value)] if int(value) >= 0 else int(value)
+                for value in branch
+            ]
+            for branch in expected_branches
+        ]
+    gsp.expect_equal(
+        canonical_output_value(actual.branches(output_index)),
+        canonical_output_value(expected_branches),
+        label,
+    )
+
+
 def parabolic_cylinder():
     cells = 4
     side = cells + 1
@@ -932,7 +1040,213 @@ def main():
         gsp.expect_equal(len(remarks), 1, 'quad remark count')
         text = remarks[0].lower()
         gsp.expect('1 quad' in text, 'quad remark omits the quad count: ' + remarks[0])
-        gsp.expect('2 triangle' in text, 'quad remark omits the split triangle count: ' + remarks[0])
+        gsp.expect('0 triangles' in text, 'quad remark omits the input triangle count: ' + remarks[0])
+        gsp.expect('2 triangles' in text, 'quad remark omits the split triangle count: ' + remarks[0])
+        gsp.expect('rhino triangulate' in text, 'quad remark omits Rhino Triangulate: ' + remarks[0])
+        gsp.expect('convertquadstotriangles' in text, 'quad remark omits ConvertQuadsToTriangles: ' + remarks[0])
+        gsp.expect('shorter diagonal' in text, 'quad remark omits the shorter diagonal: ' + remarks[0])
+        gsp.expect('first triangle keeps' in text, 'quad remark omits the first triangle index rule: ' + remarks[0])
+        gsp.expect('second triangles follow after the last face' in text, 'quad remark omits appended triangle rows: ' + remarks[0])
+
+    def check_triangle_source_map(mesh, triangles, sources, label):
+        gsp.expect_equal(len(sources), triangles.Faces.Count, label + ' source map count')
+        for row, source_face in enumerate(sources):
+            face = mesh.Faces[source_face]
+            source_vertices = {face.A, face.B, face.C, face.D}
+            triangle = triangles.Faces[row]
+            row_vertices = {triangle.A, triangle.B, triangle.C}
+            gsp.expect(
+                row_vertices <= source_vertices,
+                f'{label} triangle row {row} is not in input face {source_face}',
+            )
+
+    def input_face_rows(mesh):
+        rows = []
+        for index in range(mesh.Faces.Count):
+            face = mesh.Faces[index]
+            row = [face.A, face.B, face.C]
+            if face.IsQuad:
+                row.append(face.D)
+            rows.append(row)
+        return rows
+
+    def test_triangle_mode_quad_parity():
+        geometry = Rhino.Geometry
+        meshes = [
+            ('warped 4 by 4 quad grid', quad_grid()),
+            (
+                'Rhino sphere mesh',
+                geometry.Mesh.CreateFromSphere(
+                    geometry.Sphere(geometry.Point3d.Origin, 1.0), 8, 4
+                ),
+            ),
+        ]
+        queries = [geometry.Point3d(0.2, 0.3, 1.0), geometry.Point3d(2.0, 2.0, 2.0)]
+
+        def scalar_values(mesh):
+            return [
+                float(point.X + 0.25 * point.Y + 0.07 * point.Z)
+                for point in mesh_points(mesh)
+            ]
+
+        specs = [
+            ('Boundary Edge', 'IGM_BoundEdge', lambda m: [m], (), True),
+            ('Boundary Loop Points', 'IGM_BoundLoop', lambda m: [m], (), False),
+            ('Constrained Scalar', 'IGM_constrained_scalar',
+             lambda m: [m, [0, m.Vertices.Count - 1], [0.0, 1.0]], (), False),
+            ('Corner Normal', 'IGM_normals_corner', lambda m: [m, 15.0], (), True),
+            ('Edge Normal', 'IGL_normals_edge', lambda m: [m, 1], (), True),
+            ('Winding Number', 'IGM_winding_number', lambda m: [m, queries], (), False),
+            ('Gaussian Curvature', 'IGM_gaussian_curvature', lambda m: [m], (), False),
+            ('Harmonic Parametrization', 'IGM_paramHarmonic', lambda m: [m, 1], (), False),
+            ('HeatGeo Distance', 'IGM_heat_geodesic_dist', lambda m: [m, [0], False], (), False),
+            ('Isoline', 'IGM_isoline_scalar',
+             lambda m: [m, scalar_values(m), [0.25, 0.5, 0.75]], (), False),
+            ('Principal Curvature', 'IGM_principal_curvature', lambda m: [m, 5], (), False),
+            ('Random Points', 'RandomPointsComponent', lambda m: [m, 12, 271], (1,), True),
+            ('Blue Noise Points', 'BlueNoisePointsComponent', lambda m: [m, 8, 271], (1,), True),
+            ('Legacy Random Points', 'IGM_random_points', lambda m: [m, 12], (1,), True),
+            ('Signed Distance', 'IGM_signed_distance', lambda m: [m, queries, 3], (1,), True),
+            ('Triangle Adjacency', 'IGM_tri_tri_adjacency', lambda m: [m], (), True),
+            ('Vertex Normal', 'IGM_normals_vert', lambda m: [m], (), False),
+            ('Vertex-Triangle Adjacency', 'IGM_vert_tri_adjacency', lambda m: [m], (), True),
+        ]
+
+        for mesh_label, mesh in meshes:
+            face_count = mesh.Faces.Count
+            quad_count = mesh.Faces.QuadCount
+            triangles = triangulated_copy(mesh)
+            sources = triangle_source_faces(mesh, triangles)
+            check_triangle_source_map(mesh, triangles, sources, mesh_label)
+            gsp.expect_equal(
+                sources[:face_count], list(range(face_count)),
+                mesh_label + ' source map input-face prefix',
+            )
+
+            for component_label, component_type, make_inputs, face_outputs, has_remark in specs:
+                actual = plugin.solve(component_type, make_inputs(mesh))
+                expected = plugin.solve(component_type, make_inputs(triangles))
+                label = mesh_label + ' ' + component_label
+                gsp.expect_equal(actual.errors, expected.errors, label + ' errors')
+                gsp.expect_equal(actual.warnings, expected.warnings, label + ' warnings')
+                gsp.expect_equal(len(actual.outputs), len(expected.outputs), label + ' output count')
+                for output_index in range(len(actual.outputs)):
+                    source_map = sources if output_index in face_outputs else None
+                    expect_solution_output_equal(
+                        actual, expected, output_index, label + ' output ' + str(output_index), source_map
+                    )
+                if has_remark:
+                    gsp.expect_equal(len(actual.remarks), 1, label + ' quad remark count')
+                    gsp.expect_equal(expected.remarks, [], label + ' triangle-only remarks')
+                    remark = actual.remarks[0].lower()
+                    gsp.expect('convertquadstotriangles' in remark, label + ' remark omits Rhino conversion')
+                    gsp.expect('shorter diagonal' in remark, label + ' remark omits the shorter diagonal')
+                    gsp.expect('first triangle keeps' in remark, label + ' remark omits the first triangle rule')
+                    gsp.expect('second triangles follow after the last face' in remark, label + ' remark omits appended rows')
+                    gsp.expect(f'{quad_count} quad' in remark, label + ' remark omits the quad count')
+                    gsp.expect(f'{mesh.Faces.TriangleCount} triangle' in remark, label + ' remark omits the input triangle count')
+                    gsp.expect(f'{triangles.Faces.Count} triangle' in remark, label + ' remark omits the output triangle count')
+                gsp.expect_equal(mesh.Faces.Count, face_count, label + ' input face count after solve')
+                gsp.expect_equal(mesh.Faces.QuadCount, quad_count, label + ' input quad count after solve')
+
+            actual_info = plugin.solve('IGM_mesh_info', [mesh])
+            expected_info = plugin.solve('IGM_mesh_info', [triangles])
+            gsp.expect_equal(actual_info.errors, expected_info.errors, mesh_label + ' Mesh Info errors')
+            gsp.expect_equal(actual_info.warnings, expected_info.warnings, mesh_label + ' Mesh Info warnings')
+            expect_solution_output_equal(actual_info, expected_info, 0, mesh_label + ' Mesh Info vertices')
+            expect_solution_output_equal(actual_info, expected_info, 2, mesh_label + ' Mesh Info centroid')
+            expect_solution_output_equal(actual_info, expected_info, 3, mesh_label + ' Mesh Info volume')
+            actual_faces = [[int(value) for value in branch] for branch in actual_info.branches(1)]
+            gsp.expect_equal(actual_faces, input_face_rows(mesh), mesh_label + ' Mesh Info input topology')
+            gsp.expect_equal(len(actual_faces), face_count, mesh_label + ' Mesh Info input face count')
+
+        with tempfile.TemporaryDirectory(prefix='igmesh-quad-write-') as folder:
+            for mesh_label, mesh in meshes:
+                triangles = triangulated_copy(mesh)
+                mesh_path = os.path.join(folder, mesh_label.replace(' ', '-') + '-mesh.obj')
+                triangle_path = os.path.join(folder, mesh_label.replace(' ', '-') + '-triangles.obj')
+                actual = plugin.solve('IGM_write_triangle_mesh', [mesh, mesh_path, True])
+                expected = plugin.solve('IGM_write_triangle_mesh', [triangles, triangle_path, True])
+                actual.expect_no_messages()
+                expected.expect_no_messages()
+                expect_solution_output_equal(actual, expected, 0, mesh_label + ' Save TriMesh output')
+                with open(mesh_path, 'rb') as stream:
+                    mesh_bytes = stream.read()
+                with open(triangle_path, 'rb') as stream:
+                    triangle_bytes = stream.read()
+                gsp.expect_equal(mesh_bytes, triangle_bytes, mesh_label + ' Save TriMesh bytes')
+
+    def test_auto_face_outputs_match_rhino():
+        meshes = [
+            ('warped 4 by 4 quad grid', quad_grid()),
+            (
+                'Rhino sphere mesh',
+                Rhino.Geometry.Mesh.CreateFromSphere(
+                    Rhino.Geometry.Sphere(Rhino.Geometry.Point3d.Origin, 1.0), 8, 4
+                ),
+            ),
+        ]
+        for label, mesh in meshes:
+            face_count = mesh.Faces.Count
+            mesh.FaceNormals.ComputeFaceNormals()
+            rhino_normals = list(mesh.FaceNormals)
+            solved_normals = plugin.solve('IGM_normals_face', [mesh])
+            solved_normals.expect_no_messages()
+            normals = solved_normals.values(0)
+            gsp.expect_equal(len(normals), face_count, label + ' Face Normal count')
+            for face, (actual, expected) in enumerate(zip(normals, rhino_normals)):
+                for axis in 'XYZ':
+                    gsp.expect_close(
+                        getattr(actual, axis), getattr(expected, axis),
+                        f'{label} Face Normal {face}.{axis}', 1e-6,
+                    )
+
+            solved_centers = plugin.solve('IGM_barycenter', [mesh])
+            solved_centers.expect_no_messages()
+            centers = solved_centers.values(0)
+            gsp.expect_equal(len(centers), face_count, label + ' Barycenter count')
+            for face, center in enumerate(centers):
+                # The center is the mean of the corners, from the double-precision vertices.
+                corners = mesh.Faces[face]
+                indices = [corners.A, corners.B, corners.C]
+                if corners.IsQuad:
+                    indices.append(corners.D)
+                points = [mesh.Vertices.Point3dAt(index) for index in indices]
+                mean = tuple(
+                    sum(getattr(point, axis) for point in points) / len(points)
+                    for axis in 'XYZ'
+                )
+                gsp.expect_point(center, mean, f'{label} Barycenter {face}', 1e-12)
+                # Rhino computes its face center from single-precision vertices.
+                expected = mesh.Faces.GetFaceCenter(face)
+                gsp.expect_point(
+                    center, (expected.X, expected.Y, expected.Z),
+                    f'{label} Barycenter {face} against Rhino', 1e-6,
+                )
+
+            scalar = [float(index) for index in range(mesh.Vertices.Count)]
+            remapped = plugin.solve('IGM_remap_VtoF', [mesh, scalar])
+            remapped.expect_no_messages()
+            gsp.expect_equal(
+                len(remapped.values(0)), face_count, label + ' Remap Vertices To Faces count'
+            )
+
+    def test_quad_signed_distance_uses_rhino_closest_point():
+        mesh = gsp.make_mesh(
+            [(0, 0, 0), (1, 0, 0), (1, 1, 0.5), (0, 1, 0)], [(0, 1, 2, 3)]
+        )
+        query = Rhino.Geometry.Point3d(0.6, 0.3, 0.4)
+        solved = plugin.solve('IGM_signed_distance', [mesh, [query], 3])
+        gsp.expect(not solved.errors, 'Signed Distance returned an error: ' + '; '.join(solved.errors))
+        gsp.expect(not solved.warnings, 'Signed Distance returned a warning: ' + '; '.join(solved.warnings))
+        closest = solved.value(2)
+        gsp.expect_point(closest, (0.75, 0.45, 0.1), 'quad closest point', 1e-9)
+        rhino_closest = mesh.ClosestPoint(query)
+        gsp.expect_point(
+            closest,
+            (rhino_closest.X, rhino_closest.Y, rhino_closest.Z),
+            'Signed Distance Rhino closest point', 1e-9,
+        )
 
     report.run('Mesh Info: tetrahedron data and volume', test_mesh_info)
     report.run('igMesh Library Info: core and plugin versions', test_library_info)
@@ -958,6 +1272,9 @@ def main():
     report.run('Isoline: relative levels and v1 tree paths', test_isoline)
     report.run('Plane Coordinate Display: the world XY plane', test_plane_display)
     report.run('Triangle Adjacency: quad split remark', test_quad_split_remark)
+    report.run('Triangle wrappers: quad and sphere parity', test_triangle_mode_quad_parity)
+    report.run('Auto face rows: Rhino normal and center parity', test_auto_face_outputs_match_rhino)
+    report.run('Signed Distance: Rhino quad closest point', test_quad_signed_distance_uses_rhino_closest_point)
 
     report.finish()
 

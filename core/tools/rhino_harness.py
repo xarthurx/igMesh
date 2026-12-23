@@ -33,7 +33,7 @@ import Grasshopper
 from Grasshopper.Kernel import GH_Document, GH_RuntimeMessageLevel, GH_SolutionMode
 from Grasshopper.Kernel import Parameters as gh_params
 from Grasshopper.Kernel import Types as gh_types
-from System.Reflection import BindingFlags
+from System.Reflection import Assembly, AssemblyName, BindingFlags
 from System.Runtime.Loader import AssemblyLoadContext
 
 # System.Drawing.Color is in System.Drawing.Primitives on .NET 8 and later, and in
@@ -89,6 +89,16 @@ def make_mesh(vertices, faces):
     for face in faces:
         mesh.Faces.AddFace(*face)
     return mesh
+
+
+def _managed_assembly_name(path):
+    """Return the AssemblyName of a managed .dll, or None for another file."""
+    if not path.lower().endswith(".dll"):
+        return None
+    try:
+        return AssemblyName.GetAssemblyName(path)
+    except Exception:  # noqa: BLE001
+        return None  # A native library has no assembly name.
 
 
 def _message(error):
@@ -244,6 +254,17 @@ class Plugin:
         self.context = AssemblyLoadContext(
             f"gsp-rhino-test-{build}-{time.time()!r}", False
         )
+        # A plugin can ship the managed assemblies of its NuGet packages next to the .gha.
+        # A new context does not look in that folder, so this resolver loads them from the copy.
+        folder, context = self.folder, self.context
+
+        def resolve(_context, name):
+            path = os.path.join(folder, str(name.Name) + ".dll")
+            return context.LoadFromAssemblyPath(path) if os.path.isfile(path) else None
+
+        # Keep a reference: the context holds only the delegate.
+        self._resolver = System.Func[AssemblyLoadContext, AssemblyName, Assembly](resolve)
+        self.context.Resolving += self._resolver
         self.assembly = self.context.LoadFromAssemblyPath(self.path)
         report.info(f"plugin: {plugins[0]}, build {build}")
         report.info("loaded from: " + self.folder)
@@ -310,7 +331,9 @@ class Plugin:
         saved data with Read(). `inputs` has one item for each input parameter, in their
         sequence: a value, a list of values, or None for an input without data. A value is a
         bool, an int, a float, a str, a Mesh, a Point3d, a Vector3d, a Plane, a Line, a
-        Transform, a Curve, a Brep or a System.Drawing.Color.
+        Rectangle3d, an Interval, a Transform, a Curve, a Brep or a System.Drawing.Color.
+        Any other object goes in a generic parameter, for example an object that an output
+        of a plugin component gave.
         """
         if isinstance(component, str):
             instance = System.Activator.CreateInstance(self.find_type(component))
@@ -390,8 +413,22 @@ class Plugin:
         No component of a different plugin in this Rhino can have the ComponentGuid of a
         component of the plugin. An installed version of the same plugin (the same
         GH_AssemblyInfo Id) can have it: a new version keeps the identifiers of the old one.
+        Each managed .dll of the package, for example of a NuGet package, must load.
         """
         problems = []
+        managed = []
+        for name in sorted(os.listdir(self.folder)):
+            assembly_name = _managed_assembly_name(os.path.join(self.folder, name))
+            if assembly_name is None:
+                continue
+            try:
+                self.context.LoadFromAssemblyName(assembly_name)
+            except Exception as error:  # noqa: BLE001
+                problems.append(f"the managed assembly {name} does not load: {_message(error)}")
+            else:
+                managed.append(f"{assembly_name.Name} {assembly_name.Version}")
+        if managed:
+            report.info("managed assemblies: " + ", ".join(managed))
         server = Grasshopper.Instances.ComponentServer
         info_base = clr.GetClrType(Grasshopper.Kernel.GH_AssemblyInfo)
         infos = [
@@ -529,9 +566,108 @@ class Plugin:
         )
         expect_equal(
             list(self.get(entries["t.F"], "Data")),
-            [0, 1, 2, 0, 2, 3, 1, 4, 2],
+            [0, 1, 2, 1, 4, 2, 0, 2, 3],
             "the array F of AddMesh with MeshFaces.Triangles",
         )
+        expect_equal(mesh.Faces.QuadCount, 1, "the input quad count after AddMesh")
+
+        def check_triangle_conversion(triangle_mesh, label):
+            face_count = triangle_mesh.Faces.Count
+            quad_count = triangle_mesh.Faces.QuadCount
+            duplicate = triangle_mesh.DuplicateMesh()
+            duplicate.Faces.ConvertQuadsToTriangles()
+            expected = []
+            for face_index in range(duplicate.Faces.Count):
+                face = duplicate.Faces[face_index]
+                expected.extend((face.A, face.B, face.C))
+
+            triangle_bundle = System.Activator.CreateInstance(self.find_type("Gsp.Bundle"))
+            self.call_static(
+                "Gsp.BundleRhinoExtensions",
+                "AddMesh",
+                triangle_bundle,
+                triangle_mesh,
+                "",
+                System.Enum.Parse(mode, "Triangles"),
+            )
+            triangle_entries = {
+                str(self.get(entry, "Name")): entry
+                for entry in self.get(triangle_bundle, "Entries")
+            }
+            actual = list(self.get(triangle_entries["F"], "Data"))
+            expect_equal(actual, expected, label + " triangle rows")
+            expected_vertices = [
+                value
+                for vertex in triangle_mesh.Vertices.ToPoint3dArray()
+                for value in (vertex.X, vertex.Y, vertex.Z)
+            ]
+            expect_equal(
+                list(self.get(triangle_entries["V"], "Data")),
+                expected_vertices,
+                label + " input vertices",
+            )
+
+            sources = list(
+                self.call_static(
+                    "Gsp.BundleRhinoExtensions", "TriangleSourceFaces", triangle_mesh
+                )
+            )
+            expect_equal(len(sources), len(expected) // 3, label + " source map length")
+            expect_equal(
+                sources[:face_count], list(range(face_count)), label + " source map prefix"
+            )
+            for row, source_face in enumerate(sources):
+                face = triangle_mesh.Faces[source_face]
+                face_vertices = (face.A, face.B, face.C, face.D)
+                row_vertices = actual[3 * row : 3 * row + 3]
+                expect(
+                    all(vertex in face_vertices for vertex in row_vertices),
+                    f"{label} triangle row {row} does not belong to source face {source_face}",
+                )
+            expect_equal(
+                triangle_mesh.Faces.QuadCount,
+                quad_count,
+                label + " input quad count after conversion calls",
+            )
+            return actual, sources
+
+        short_diagonal = make_mesh(
+            [(0, 0, 0), (1, 0, 0), (1, 1, 0.5), (0, 1, 0)], [(0, 1, 2, 3)]
+        )
+        short_rows, short_sources = check_triangle_conversion(short_diagonal, "short diagonal")
+        expect_equal(short_rows, [0, 1, 3, 1, 2, 3], "the short diagonal split")
+        expect_equal(short_sources, [0, 0], "the short diagonal source map")
+
+        strip_vertices = [
+            (float(x), float(y), 0.3 * x * y)
+            for y in range(2)
+            for x in range(4)
+        ]
+        strip = make_mesh(
+            strip_vertices,
+            [(0, 1, 5, 4), (1, 2, 5), (2, 6, 5), (2, 3, 7, 6)],
+        )
+        strip_rows, strip_sources = check_triangle_conversion(strip, "curved strip")
+        expect_equal(
+            strip_rows,
+            [0, 1, 4, 1, 2, 5, 2, 6, 5, 2, 3, 6, 1, 5, 4, 3, 7, 6],
+            "the curved strip triangle rows",
+        )
+        expect_equal(strip_sources, [0, 1, 2, 3, 0, 3], "the curved strip source map")
+
+        sphere = Rhino.Geometry.Mesh.CreateFromSphere(
+            Rhino.Geometry.Sphere(Rhino.Geometry.Point3d.Origin, 1.0), 20, 10
+        )
+        check_triangle_conversion(sphere, "sphere")
+
+        triangle_mesh = make_mesh(
+            [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)]
+        )
+        triangle_rows, triangle_sources = check_triangle_conversion(
+            triangle_mesh, "triangle mesh"
+        )
+        expect_equal(triangle_rows, [0, 1, 2], "triangle-only face rows")
+        expect_equal(triangle_sources, [0], "triangle-only source map")
 
         # The native library returns the same arrays, and GetMesh makes a mesh from them.
         echo_transform = self.call_static(
@@ -621,6 +757,21 @@ class Plugin:
                 Color.FromArgb(255, 10, 20, 30),
                 lambda v: (v.A, v.R, v.G, v.B) == (255, 10, 20, 30),
             ),
+            (
+                "Rectangle3d",
+                geometry.Rectangle3d(geometry.Plane.WorldXY, 2.0, 3.0),
+                lambda v: (v.Width, v.Height) == (2, 3),
+            ),
+            (
+                "Interval",
+                geometry.Interval(-1.5, 2.5),
+                lambda v: (v.T0, v.T1) == (-1.5, 2.5),
+            ),
+            (
+                "other object",
+                System.Version(1, 2, 3),
+                lambda v: str(v) == "1.2.3",
+            ),
         ]
         document = GH_Document()
         try:
@@ -664,6 +815,8 @@ def _input_kinds():
         (geometry.Vector3d, gh_params.Param_Vector, gh_types.GH_Vector),
         (geometry.Plane, gh_params.Param_Plane, gh_types.GH_Plane),
         (geometry.Line, gh_params.Param_Line, gh_types.GH_Line),
+        (geometry.Rectangle3d, gh_params.Param_Rectangle, gh_types.GH_Rectangle),
+        (geometry.Interval, gh_params.Param_Interval, gh_types.GH_Interval),
         (geometry.Transform, gh_params.Param_Transform, gh_types.GH_Transform),
         (geometry.Curve, gh_params.Param_Curve, gh_types.GH_Curve),
         (geometry.Brep, gh_params.Param_Brep, gh_types.GH_Brep),
@@ -684,13 +837,22 @@ def _source_parameter(values):
             parameter = parameter_class()
             break
     else:
-        raise TypeError(
-            "the harness has no parameter for a value of the type "
-            + type(first).__name__
-        )
+        # Any other object, for example an object that a plugin component gave as an output.
+        parameter, goo = gh_params.Param_GenericObject(), _generic_goo
     for item in items:
         parameter.PersistentData.Append(goo(item))
     return parameter
+
+
+def _generic_goo(item):
+    """Return the Grasshopper data item of an object of any type.
+
+    A Grasshopper data item (IGH_Goo) goes in as it is. Other objects go in a
+    GH_ObjectWrapper, as Grasshopper wraps them on a generic output.
+    """
+    if clr.GetClrType(gh_types.IGH_Goo).IsInstanceOfType(item):
+        return item
+    return gh_types.GH_ObjectWrapper(item)
 
 
 def _branches(data):

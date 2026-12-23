@@ -60,11 +60,14 @@ public sealed class IGM_random_points : GspComponent {
     if (mode == "random") {
       NativeApi.RandomPointsResult result = NativeApi.RandomPoints(mesh, count, 0);
       da.SetDataList(0, result.P);
-      da.SetDataList(1, result.Face);
+      da.SetDataList(1, TriangleFaceIndexMapping.ToInputFaceIndices(mesh, result.Face));
     } else {
       NativeApi.BlueNoisePointsResult result = NativeApi.BlueNoisePoints(mesh, count, 0);
       da.SetDataList(0, result.P);
-      da.SetDataList(1, result.Face);
+      da.SetDataList(1, TriangleFaceIndexMapping.ToInputFaceIndices(mesh, result.Face));
+    }
+    if (MeshComponentRemarks.TryGetTriangleSplitRemark(mesh, out string remark)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, remark);
     }
   }
 

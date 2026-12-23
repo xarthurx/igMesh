@@ -1,6 +1,7 @@
 #nullable enable
 
 using Rhino.Geometry;
+using Gsp;
 
 namespace igm;
 
@@ -14,13 +15,15 @@ internal static class MeshComponentRemarks {
       return false;
     }
 
-    int splitTriangleCount = triangleCount + 2 * quadCount;
+    int splitTriangleCount = mesh.TriangleSourceFaces().Length;
     string quadLabel = quadCount == 1 ? "quad" : "quads";
     string triangleLabel = triangleCount == 1 ? "triangle" : "triangles";
     string splitTriangleLabel = splitTriangleCount == 1 ? "triangle" : "triangles";
     remark = $"The input has {quadCount} {quadLabel} and {triangleCount} {triangleLabel}. " +
-             $"This component splits each quad into two triangles: " +
-             $"{splitTriangleCount} {splitTriangleLabel}.";
+             $"Rhino Triangulate (ConvertQuadsToTriangles) splits each quad along its shorter " +
+             $"diagonal. The first triangle keeps the quad face index. The second triangles " +
+             $"follow after the last face. The native function receives {splitTriangleCount} " +
+             $"{splitTriangleLabel}.";
     return true;
   }
 }

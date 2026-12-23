@@ -4,6 +4,40 @@
 old core and the new core. Each section is a procedure. Do the steps in the
 given sequence.
 
+## 2.2.0
+
+After `gsp.py update` copies core 2.2.0, follow these steps.
+
+1. Find each function that declares `.triangles()`. Results can change for a
+   mesh with quads. Triangle mesh results do not change.
+2. Check each quad result against a duplicate after
+   `Faces.ConvertQuadsToTriangles()`. Rhino splits each quad along its shorter
+   diagonal. If both diagonals have equal length, Rhino uses a-c. The first
+   triangle keeps the input face index. Rhino appends the second triangle
+   after the last face. A degenerate quad can keep one triangle and have no
+   appended row.
+3. If an output index names a face of the input mesh, map each triangle row
+   with `mesh.TriangleSourceFaces()` when `mesh.Faces.QuadCount > 0`. Keep an
+   index that names a row of a triangle list as a triangle row index.
+4. Update the expected arrays in `tests/rhino_smoke.py` for meshes with quads.
+   The triangle rows can change order.
+5. Run `python3 core/tools/gsp.py check`. Then run the Rhino test.
+
+## 2.1.0
+
+The Rhino test harness accepts more input types, and it loads the managed
+assemblies of the plugin package, for example the assemblies of NuGet
+packages. The native code, the C# code and the bundle format do not change.
+
+1. Find each place in `tests/rhino_smoke.py` that builds its own Grasshopper
+   parameter for a `Rectangle3d`, an `Interval` or an object of the plugin.
+   Give the value to `plugin.solve()` instead. A value of a type that
+   `core/AGENTS.md` does not list goes in a generic parameter
+   (`Param_GenericObject`).
+2. Run `python3 core/tools/gsp.py check`. Then run the Rhino test.
+   `check_components` reports each managed assembly of `artifacts/plugin/`
+   and fails if one does not load.
+
 ## 2.0.0
 
 Version 2 is a new design. It is not compatible with version 1. A plugin moves

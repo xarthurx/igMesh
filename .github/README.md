@@ -104,7 +104,16 @@ Most components call [libigl](https://libigl.github.io/) functions in a native C
 - **Quad Mesh Planarity** gives 0 for a triangle face. 0.6.5 read outside the face data. **Quad Mesh Planarize** uses a new solver. With a mesh of 10,000 vertices, it takes 0.1 s instead of 9.5 s. Its result differs from 0.6.5, but both results meet the planarity threshold. It returns the input positions when the mesh is already planar.
 - **Load TriMesh** gives an error with the file format and the byte position for a damaged file.
 - **Remap Faces To Vertices** uses each quad as one face. 0.6.5 read outside the face data for a quad mesh.
+- **Barycenter**, **Face Normal**, **Remap Vertices To Faces** and **Vertex-Vertex Adjacency** use each quad as one face, so their outputs agree with the faces of the input mesh. 0.6.5 split each quad first: these outputs had one item for each triangle, the second triangles came after the last face, and Vertex-Vertex Adjacency counted the diagonal of a quad as an edge.
+- In 0.7.0, functions that need triangles split each quad along a-c. Rhino uses the shorter diagonal, so results can differ for a nonplanar quad.
+- In 0.7.0, face index outputs on quad meshes name triangle rows. They do not name faces of the input mesh.
 - Some names have spelling corrections, for example **igMesh Library Info** and the output **Remapped Scalar**. The nicknames do not change, and old files are not affected.
+
+## Changes from 0.7.0
+
+- Functions that need triangles now use the same quad split as Rhino's `ConvertQuadsToTriangles`: Rhino uses the shorter diagonal. The first triangle keeps the input face index. The second triangle rows follow after the last face.
+- Face index outputs name faces of the input mesh.
+- Results do not change for meshes with triangles only.
 
 ## Building from source
 

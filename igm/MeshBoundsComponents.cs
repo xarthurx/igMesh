@@ -108,6 +108,9 @@ public sealed class IGM_BoundEdge : GspComponent {
       lines[edge] = new Line(vertices[start], vertices[end]);
     }
 
+    if (MeshComponentRemarks.TryGetTriangleSplitRemark(mesh, out string remark)) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, remark);
+    }
     da.SetDataList(0, lines);
     da.SetDataTree(1, vertexTree);
     da.SetDataList(2, result.Face);

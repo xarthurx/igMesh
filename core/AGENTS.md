@@ -77,8 +77,15 @@ repository and then run `gsp.py update`.
     declare `.rows_of()`. If its layout prevents this declaration, change the
     layout. For triangle corner normals, use `corner0`, `corner1` and
     `corner2`, each with `.rows_of("F")`. If a function needs triangles,
-    declare `.triangles()`. The generated C# method splits each quad, so face
-    outputs have one row for each triangle that the function receives.
+    declare `.triangles()`. If the mesh has quads, `AddMesh` writes the rows
+    from a duplicate after `Faces.ConvertQuadsToTriangles()`. Rhino uses the
+    shorter diagonal. If both diagonals have equal length, Rhino uses a-c.
+    The first triangle keeps the input face index, and the second triangle is
+    appended after the last input face. A degenerate quad that Rhino keeps as
+    one triangle has no appended row. Use `TriangleSourceFaces` to map each
+    triangle row to its input face. An output with `.rows_of("F")` has one
+    row for each triangle passed to the function. With no quad, `AddMesh`
+    keeps the existing face rows.
 13. Add `.any_value()` to an input only if NaN or infinity has meaning for the
     function, such as a missing scalar. Do not add it to a mesh or to points to
     handle invalid geometry. The core rejects non-finite values with a message
@@ -244,9 +251,9 @@ The generated methods use these C# types and bundle operations:
 
 | Signature | C# input and bundle call | C# output and bundle call |
 |---|---|---|
-| Mesh with 3 face columns | `Mesh`; `AddMesh(mesh, prefix, MeshFaces.Triangles)` | `Mesh`; `GetMesh(prefix)` |
+| Mesh with 3 face columns | `Mesh`; `AddMesh(mesh, prefix, MeshFaces.Triangles)`. With quads, Rhino converts a duplicate. Use `TriangleSourceFaces` to map each triangle row to its input face. | `Mesh`; `GetMesh(prefix)` |
 | Mesh with 4 face columns | `Mesh`; `AddMesh(mesh, prefix, MeshFaces.Quads)` | `Mesh`; `GetMesh(prefix)` |
-| Mesh with 3 or 4 face columns | `Mesh`; `AddMesh(mesh, prefix, MeshFaces.Auto)` | `Mesh`; `GetMesh(prefix)` |
+| Mesh with 3 or 4 face columns | `Mesh`; `AddMesh(mesh, prefix, MeshFaces.Auto)`. Each input face keeps one row. | `Mesh`; `GetMesh(prefix)` |
 | Points with one row | `Point3d`; `AddPoint` | `Point3d`; `GetPoint` |
 | Points with any row count | `IReadOnlyList<Point3d>`; `AddPoints` | `Point3d[]`; `GetPoints` |
 | Vectors with one row | `Vector3d`; `AddVector` | `Vector3d`; `GetVector` |
@@ -258,6 +265,12 @@ The generated methods use these C# types and bundle operations:
 | List of integer lists | `IReadOnlyList<IReadOnlyList<int>>`; `AddRagged` | `int[][]`; `GetRaggedInts` |
 | Other array with one column count | `T[]`; `Add(name, data, rows, columns)` | `T[]`; `Get<T>s(name, columns)` |
 | Other array with several or any column counts | `T[]` and an `int` column count; `Add(name, data, rows, columns)` | `T[]` and an `int` column property; `Get<T>s(name)` and `Cols(name)` |
+
+For `MeshFaces.Triangles`, a mesh with quads uses Rhino's
+`ConvertQuadsToTriangles()` rows from a duplicate. `TriangleSourceFaces`
+returns the input face index for each triangle row. The method keeps row
+indices below the input face count and maps each appended row to its quad.
+Rhino does not append a row for a degenerate quad that stays one triangle.
 
 For an array with one column count, the method infers rows from the array
 length. It throws `ArgumentException` if the length is not a multiple of the
@@ -395,8 +408,10 @@ The first argument of `plugin.solve` is a class name or a component instance.
 Give an instance to solve a component after it read saved data with `Read()`.
 An input of `plugin.solve` is a value, a list of values, or `None` for an input
 without data. A value is a `bool`, an `int`, a `float`, a `str`, a `Mesh`, a
-`Point3d`, a `Vector3d`, a `Plane`, a `Line`, a `Transform`, a `Curve`, a
-`Brep` or a `System.Drawing.Color`. The result has the outputs, and the
+`Point3d`, a `Vector3d`, a `Plane`, a `Line`, a `Rectangle3d`, an `Interval`,
+a `Transform`, a `Curve`, a `Brep` or a `System.Drawing.Color`. Any other
+object goes in a generic parameter, for example an object that an output of a
+plugin component gave. The result has the outputs, and the
 `errors`, `warnings` and `remarks` of the component. `solved.paths(i)` gives
 the paths of the branches of output `i`.
 
@@ -413,7 +428,9 @@ Rules for `tests/rhino_smoke.py`:
 
 The harness loads a copy of the plugin into its own load context. Thus you
 can build the plugin again and run the test again without a restart of Rhino,
-and the test adds nothing to the Grasshopper ribbon.
+and the test adds nothing to the Grasshopper ribbon. The context also loads
+the managed assemblies in `artifacts/plugin/`, for example the assemblies of
+NuGet packages. `check_components` fails if one of them does not load.
 
 Limits of the Rhino test:
 

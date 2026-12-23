@@ -48,7 +48,7 @@ public class Batch2MeshIoTests {
   }
 
   [Fact]
-  public void WritesMixedQuadAndTriangleAfterPackingToTriangles() {
+  public void WritesMixedQuadAndTriangleWithExplicitRhinoTriangleRows() {
     double[] vertices = {
       0, 0, 0,
       2, 0, 0,
@@ -56,18 +56,16 @@ public class Batch2MeshIoTests {
       0, 1, 0,
       3, 0, 0
     };
-    int[] quadRows = {
-      0, 1, 2, 3,
-      1, 4, 2, 2
+    int[] faces = {
+      0, 1, 2,
+      1, 4, 2,
+      0, 2, 3
     };
-    int[] faces = MeshFacePacking.PackQuadRows(quadRows, MeshFaces.Triangles, out int columns);
-    Assert.Equal(3, columns);
-    Assert.Equal(3, faces.Length / columns);
 
     Bundle encoded = GspCase.Call(
         "igmesh.write_mesh", "mixed_quad_triangle_obj_write",
         new Bundle().Add("V", vertices, 5, 3)
-            .Add("F", faces, faces.Length / columns, columns)
+            .Add("F", faces, 3, 3)
             .Add("format", "obj"),
         loose: new[] { "data" });
     byte[] bytes = encoded.GetBytes("data", 1);

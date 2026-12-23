@@ -7,11 +7,11 @@ namespace Gsp;
 
 // Selects how AddMesh stores the faces of a mesh in the array "F".
 internal enum MeshFaces {
-  // "F" has 3 columns if each face is a triangle. If not, "F" has 4 columns, and a
-  // triangle is the row (a, b, c, c).
+  // "F" keeps one row for each input face. It has 3 columns for triangles only, or 4 columns
+  // when the mesh has a quad. A triangle is the row (a, b, c, c).
   Auto,
-  // "F" always has 3 columns. A quad (a, b, c, d) becomes the triangles (a, b, c) and
-  // (a, c, d).
+  // "F" has 3 columns. The Rhino adapter converts quads on a duplicate of the mesh.
+  // PackQuadRows throws if a quad reaches it because the geometry selects the diagonal.
   Triangles,
   // "F" always has 4 columns. A triangle is the row (a, b, c, c).
   Quads
@@ -69,6 +69,11 @@ internal static class MeshFacePacking {
         quadCount++;
       }
     }
+    if (mode == MeshFaces.Triangles && quadCount > 0) {
+      throw new ArgumentException(
+          "MeshFaces.Triangles cannot split quad faces; the caller must give triangles.",
+          nameof(quads));
+    }
     if (mode == MeshFaces.Quads) {
       cols = 4;
       return quads;
@@ -79,21 +84,14 @@ internal static class MeshFacePacking {
     }
 
     cols = 3;
-    int[] triangles = new int[3 * (count + quadCount)];
-    int next = 0;
+    int[] triangles = new int[3 * count];
     for (int i = 0; i < count; i++) {
       int a = quads[4 * i];
       int b = quads[4 * i + 1];
       int c = quads[4 * i + 2];
-      int d = quads[4 * i + 3];
-      triangles[next++] = a;
-      triangles[next++] = b;
-      triangles[next++] = c;
-      if (c != d) {
-        triangles[next++] = a;
-        triangles[next++] = c;
-        triangles[next++] = d;
-      }
+      triangles[3 * i] = a;
+      triangles[3 * i + 1] = b;
+      triangles[3 * i + 2] = c;
     }
     return triangles;
   }

@@ -20,4 +20,4 @@ keywords:
   - libigl
 # Keep these two lines in step with the plug-in: python scripts/version.py set <version>
 version: 0.7.0
-date-released: "2026-12-21"
+date-released: "2026-12-23"

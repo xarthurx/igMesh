@@ -464,16 +464,18 @@ public class GeometryQueryTests {
       1, 4, 2, 2
     };
     Bundle mixed = MeshFixtures.Mesh(vertices, 5, mixedFaces, 2, 4);
-    int[] packedFaces = MeshFacePacking.PackQuadRows(
-        mixed.GetInts("F", 4), MeshFaces.Triangles, out int packedColumns);
-    Assert.Equal(3, packedColumns);
+    int[] packedFaces = {
+      0, 1, 2,
+      1, 4, 2,
+      0, 2, 3
+    };
     Bundle packed = MeshFixtures.Mesh(
-        vertices, 5, packedFaces, packedFaces.Length / packedColumns, packedColumns);
+        vertices, 5, packedFaces, 3, 3);
 
     int[] explicitFaces = {
       0, 1, 2,
-      0, 2, 3,
-      1, 4, 2
+      1, 4, 2,
+      0, 2, 3
     };
     Bundle explicitTriangles = MeshFixtures.Mesh(vertices, 5, explicitFaces, 3, 3);
     Assert.Equal(explicitFaces, packed.GetInts("F", 3));
