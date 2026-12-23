@@ -19,5 +19,5 @@ keywords:
   - geometry processing
   - libigl
 # Keep these two lines in step with the plug-in: python scripts/version.py set <version>
-version: 0.7.0
+version: 0.7.1
 date-released: "2026-12-23"
