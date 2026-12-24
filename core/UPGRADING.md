@@ -4,6 +4,41 @@
 old core and the new core. Each section is a procedure. Do the steps in the
 given sequence.
 
+## 2.3.0
+
+`AddMesh(mesh, prefix, MeshFaces.Triangles)` splits a quad along a-c if its
+two diagonals have the same length within a tolerance. All other quads keep
+the split of Rhino. The quads of a sphere, a cylinder or a regular grid have
+equal diagonals. In core 2.2.0, rounding selected the diagonal of such a
+quad, and the results changed when the mesh moved. The native code, the
+bundle format and the case files do not change.
+
+The diagonal lengths `p` and `q` are equal if
+`abs(p - q) < max(1e-6 * max(p, q), 4 * step)`. `step` is `m * 2^-52` for
+double-precision vertices and `m * 2^-23` for single-precision vertices. `m`
+is the largest absolute coordinate of the four vertices. A quad with a
+diagonal of length 0 keeps the rows of Rhino.
+
+`TriangleSourceFaces` maps an appended row to a quad (a, b, c, d) only if the
+two rows are (a, b, c) and (a, c, d), or (a, b, d) and (b, c, d). Core 2.2.0
+compared the vertex sets only. It could give an appended row to a degenerate
+quad that shares three vertices with the next split quad.
+
+After `gsp.py update` copies core 2.3.0, follow these steps.
+
+1. Find each function that declares `.triangles()`. Its results can change
+   for a mesh that has a quad with equal diagonals. The results for a
+   triangle mesh and for all other quads do not change.
+2. If `tests/rhino_smoke.py` compares with a duplicate after
+   `Faces.ConvertQuadsToTriangles()`, use `gsp.triangulated_mesh(mesh)` as
+   the reference. Use `gsp.triangle_source_faces(mesh)` as the reference for
+   the source-face map.
+3. Update the expected arrays in `tests/rhino_smoke.py` for meshes that have
+   a quad with equal diagonals.
+4. If the plugin tells its users how it splits a quad, add the rule to that
+   text and to the change notes.
+5. Run `python3 core/tools/gsp.py check`. Then run the Rhino test.
+
 ## 2.2.0
 
 After `gsp.py update` copies core 2.2.0, follow these steps.

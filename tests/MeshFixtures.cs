@@ -65,6 +65,74 @@ internal static class MeshFixtures {
     return Mesh(vertices, side * side, faces, cells * cells * 2, 3);
   }
 
+  public static Bundle WeldedCubeTriangles(int cells, double rotationRadians = 0.0) {
+    var vertexIndices = new Dictionary<(int X, int Y, int Z), int>();
+    var vertices = new List<double>();
+    var faces = new List<int>();
+
+    int Vertex(int face, int x, int y) {
+      (int X, int Y, int Z) point = face switch {
+        0 => (x, y, cells),
+        1 => (x, cells - y, 0),
+        2 => (cells, x, y),
+        3 => (0, x, cells - y),
+        4 => (cells - x, cells, y),
+        5 => (x, 0, y),
+        _ => throw new ArgumentOutOfRangeException(nameof(face)),
+      };
+      if (vertexIndices.TryGetValue(point, out int index)) {
+        return index;
+      }
+      index = vertexIndices.Count;
+      vertexIndices.Add(point, index);
+      vertices.Add(point.X / (double)cells);
+      vertices.Add(point.Y / (double)cells);
+      vertices.Add(point.Z / (double)cells);
+      return index;
+    }
+
+    for (int face = 0; face < 6; face++) {
+      for (int y = 0; y < cells; y++) {
+        for (int x = 0; x < cells; x++) {
+          int a = Vertex(face, x, y);
+          int b = Vertex(face, x + 1, y);
+          int c = Vertex(face, x + 1, y + 1);
+          int d = Vertex(face, x, y + 1);
+          faces.Add(a);
+          faces.Add(b);
+          faces.Add(c);
+          faces.Add(a);
+          faces.Add(c);
+          faces.Add(d);
+        }
+      }
+    }
+
+    if (rotationRadians != 0.0) {
+      double inverseLength = 1.0 / Math.Sqrt(14.0);
+      double axisX = inverseLength;
+      double axisY = 2.0 * inverseLength;
+      double axisZ = 3.0 * inverseLength;
+      double cosine = Math.Cos(rotationRadians);
+      double sine = Math.Sin(rotationRadians);
+      for (int vertex = 0; vertex < vertexIndices.Count; vertex++) {
+        int offset = 3 * vertex;
+        double x = vertices[offset];
+        double y = vertices[offset + 1];
+        double z = vertices[offset + 2];
+        double dot = axisX * x + axisY * y + axisZ * z;
+        vertices[offset] = x * cosine + (axisY * z - axisZ * y) * sine +
+                           axisX * dot * (1.0 - cosine);
+        vertices[offset + 1] = y * cosine + (axisZ * x - axisX * z) * sine +
+                               axisY * dot * (1.0 - cosine);
+        vertices[offset + 2] = z * cosine + (axisX * y - axisY * x) * sine +
+                              axisZ * dot * (1.0 - cosine);
+      }
+    }
+
+    return Mesh(vertices.ToArray(), vertexIndices.Count, faces.ToArray(), faces.Count / 3, 3);
+  }
+
   public static Bundle WarpedQuadGrid() {
     double[] vertices = {
       0, 0, 0, 1, 0, 0, 2, 0, 0,

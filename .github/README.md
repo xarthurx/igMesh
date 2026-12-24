@@ -115,6 +115,12 @@ Most components call [libigl](https://libigl.github.io/) functions in a native C
 - Face index outputs name faces of the input mesh.
 - Results do not change for meshes with triangles only.
 
+## Changes from 0.7.1
+
+- **Quads with equal diagonals:** if the two diagonals of a quad have the same length within the precision of the vertices, the components that need triangles split the quad from its first corner to its third corner. Rhino's Triangulate selects the diagonal of such a quad from rounding errors. In 0.7.1, the results of **Vertex Normal**, **Principal Curvature** and **HeatGeo Distance** for a sphere thus changed when the mesh moved. All other quads keep the split of Rhino.
+- **Principal Curvature** shows a warning if the neighbourhood of a vertex turns by more than 89 degrees, for example across an edge of 90 degrees. The values at these vertices are not reliable: they can change when the mesh rotates. The values are the same as in 0.7.1.
+- **Principal Curvature:** the text of the input `radius` is correct now. The radius is the number of edge steps from the vertex, and a value below 2 counts as 2.
+
 ## Building from source
 
 Use the .NET 8 SDK, Python 3, CMake and a C++ compiler. Use vcpkg at the baseline in `native/vcpkg.json`.

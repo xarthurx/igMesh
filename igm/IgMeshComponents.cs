@@ -144,7 +144,7 @@ public sealed class IGM_principal_curvature : GspComponent {
     pManager.AddIntegerParameter(
         "radius",
         "r",
-        "controls the size of the neighbourhood used, 1 = average edge length.",
+        "Size of the neighbourhood: the number of edge steps from the vertex. A value below 2 counts as 2. A larger neighbourhood increases the error where the surface is strongly curved.",
         GH_ParamAccess.item,
         5);
     pManager[1].Optional = true;

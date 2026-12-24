@@ -82,6 +82,137 @@ def triangle_grid(cells=3, height=None):
     return gsp.make_mesh(vertices, faces)
 
 
+def welded_cube(cells, angle=0.0):
+    vertex_indices = {}
+    vertices = []
+    faces = []
+
+    def vertex(face, x, y):
+        point = (
+            (x, y, cells),
+            (x, cells - y, 0),
+            (cells, x, y),
+            (0, x, cells - y),
+            (cells - x, cells, y),
+            (x, 0, y),
+        )[face]
+        if point not in vertex_indices:
+            vertex_indices[point] = len(vertices)
+            vertices.append(tuple(coordinate / float(cells) for coordinate in point))
+        return vertex_indices[point]
+
+    for face in range(6):
+        for y in range(cells):
+            for x in range(cells):
+                a = vertex(face, x, y)
+                b = vertex(face, x + 1, y)
+                c = vertex(face, x + 1, y + 1)
+                d = vertex(face, x, y + 1)
+                faces.extend([(a, b, c), (a, c, d)])
+
+    if angle != 0.0:
+        inverse_length = 1.0 / math.sqrt(14.0)
+        axis_x, axis_y, axis_z = (
+            inverse_length,
+            2.0 * inverse_length,
+            3.0 * inverse_length,
+        )
+        cosine = math.cos(angle)
+        sine = math.sin(angle)
+        rotated = []
+        for x, y, z in vertices:
+            dot = axis_x * x + axis_y * y + axis_z * z
+            rotated.append((
+                x * cosine + (axis_y * z - axis_z * y) * sine + axis_x * dot * (1.0 - cosine),
+                y * cosine + (axis_z * x - axis_x * z) * sine + axis_y * dot * (1.0 - cosine),
+                z * cosine + (axis_x * y - axis_y * x) * sine + axis_z * dot * (1.0 - cosine),
+            ))
+        vertices = rotated
+    return gsp.make_mesh(vertices, faces)
+
+
+def large_turn_vertex_count(mesh, radius, solution):
+    minimum_dot = 0.01745240643728351
+    points = list(mesh.Vertices.ToPoint3dArray())
+    first_values = solution.values(2)
+    second_values = solution.values(3)
+    normals = [[0.0, 0.0, 0.0] for _ in points]
+    neighbors = [set() for _ in points]
+
+    for face_index in range(mesh.Faces.Count):
+        face = mesh.Faces[face_index]
+        a, b, c = face.A, face.B, face.C
+        first = tuple(
+            getattr(points[b], axis) - getattr(points[a], axis) for axis in "XYZ"
+        )
+        second = tuple(
+            getattr(points[c], axis) - getattr(points[a], axis) for axis in "XYZ"
+        )
+        cross = (
+            first[1] * second[2] - first[2] * second[1],
+            first[2] * second[0] - first[0] * second[2],
+            first[0] * second[1] - first[1] * second[0],
+        )
+        area_length = math.sqrt(sum(value * value for value in cross))
+        if not math.isfinite(area_length) or area_length == 0.0:
+            continue
+        for vertex_index in (a, b, c):
+            for axis in range(3):
+                normals[vertex_index][axis] += cross[axis]
+        neighbors[a].update((b, c))
+        neighbors[b].update((a, c))
+        neighbors[c].update((a, b))
+
+    for normal in normals:
+        length = math.sqrt(sum(value * value for value in normal))
+        if math.isfinite(length) and length > 0.0:
+            for axis in range(3):
+                normal[axis] /= length
+
+    effective_radius = max(radius, 2)
+    count = 0
+    for source in range(len(points)):
+        if not math.isfinite(float(first_values[source])) or not math.isfinite(
+            float(second_values[source])
+        ):
+            continue
+        queue = [source]
+        depths = {source: 0}
+        found = False
+        for vertex in queue:
+            depth = depths[vertex]
+            if depth >= effective_radius:
+                continue
+            for neighbor in neighbors[vertex]:
+                if neighbor in depths:
+                    continue
+                depths[neighbor] = depth + 1
+                dot = sum(
+                    normals[source][axis] * normals[neighbor][axis]
+                    for axis in range(3)
+                )
+                if math.isfinite(dot) and dot < minimum_dot:
+                    found = True
+                    break
+                queue.append(neighbor)
+            if found:
+                break
+        count += 1 if found else 0
+    return count
+
+
+def large_turn_warning(count):
+    noun = "vertex" if count == 1 else "vertices"
+    verb = "has" if count == 1 else "have"
+    pronoun = "its" if count == 1 else "their"
+    return (
+        f"principal_curvature: {count} {noun} {verb} a neighbor within the radius whose normal "
+        f"is more than 89 degrees from the vertex normal; {pronoun} PD1, PD2, PV1, and PV2 values "
+        "are not reliable and can change when the mesh rotates. A smaller radius or a finer mesh "
+        "reduces their number."
+    )
+
+
 def quad_grid():
     cells = 4
     vertices = [
@@ -99,46 +230,6 @@ def quad_grid():
             c = d + 1
             faces.append((a, b, c, d))
     return gsp.make_mesh(vertices, faces)
-
-
-def triangulated_copy(mesh):
-    duplicate = mesh.DuplicateMesh()
-    duplicate.Faces.ConvertQuadsToTriangles()
-    return duplicate
-
-
-def triangle_source_faces(mesh, triangles):
-    input_face_count = mesh.Faces.Count
-    triangle_faces = [triangles.Faces[row] for row in range(triangles.Faces.Count)]
-    sources = list(range(input_face_count))
-    appended_row = input_face_count
-    for face_index in range(input_face_count):
-        input_face = mesh.Faces[face_index]
-        if not input_face.IsQuad:
-            continue
-        quad_vertices = {
-            input_face.A,
-            input_face.B,
-            input_face.C,
-            input_face.D,
-        }
-        if len(quad_vertices) != 4 or appended_row >= triangles.Faces.Count:
-            continue
-        appended_face = triangle_faces[appended_row]
-        appended_vertices = {appended_face.A, appended_face.B, appended_face.C}
-        first_face = triangle_faces[face_index]
-        first_vertices = {first_face.A, first_face.B, first_face.C}
-        if (
-            appended_vertices <= quad_vertices
-            and first_vertices | appended_vertices == quad_vertices
-        ):
-            sources.append(face_index)
-            appended_row += 1
-    if appended_row != triangles.Faces.Count:
-        raise AssertionError(
-            f"appended triangle row {appended_row} has no matching input quad"
-        )
-    return sources
 
 
 def canonical_number(value):
@@ -624,8 +715,15 @@ def main():
         gsp.expect(abs(abs(sphere_first[0]) - 1.0 / radius) <= 0.1, "sphere PV1 differs from reciprocal radius")
         gsp.expect(abs(abs(sphere_second[0]) - 1.0 / radius) <= 0.1, "sphere PV2 differs from reciprocal radius")
 
-        solved = plugin.solve("IGM_principal_curvature", [parabolic_cylinder(), 5])
-        solved.expect_no_messages()
+        parabolic = parabolic_cylinder()
+        solved = plugin.solve("IGM_principal_curvature", [parabolic, 5])
+        gsp.expect_equal(solved.errors, [], "parabolic curvature errors")
+        count = large_turn_vertex_count(parabolic, 5, solved)
+        gsp.expect_equal(
+            solved.warnings,
+            [large_turn_warning(count)],
+            "parabolic curvature warning",
+        )
         first_directions = solved.values(0)
         second_directions = solved.values(1)
         first_values = solved.values(2)
@@ -641,6 +739,96 @@ def main():
             canonical_direction(second, f"PD2 at vertex {index}")
             dot = first.X * second.X + first.Y * second.Y + first.Z * second.Z
             gsp.expect(abs(dot) <= 1e-8, f"the directions at vertex {index} are not perpendicular")
+
+    def equal_diagonal_results_do_not_depend_on_mesh_position():
+        geometry = Rhino.Geometry
+        sphere = geometry.Mesh.CreateFromSphere(
+            geometry.Sphere(geometry.Point3d.Origin, 1.0), 32, 16
+        )
+        translated = sphere.DuplicateMesh()
+        translated.Transform(geometry.Transform.Translation(10.0, 0.0, 0.0))
+        rotated = sphere.DuplicateMesh()
+        rotated.Transform(
+            geometry.Transform.Rotation(
+                math.radians(30.0), geometry.Vector3d.ZAxis, geometry.Point3d.Origin
+            )
+        )
+        meshes = [("origin", sphere), ("translated", translated), ("rotated", rotated)]
+        principal = {}
+        gaussian = {}
+        heat = {}
+        vertex_normals = {}
+        for label, mesh in meshes:
+            principal[label] = plugin.solve("IGM_principal_curvature", [mesh, 2])
+            gaussian[label] = plugin.solve("IGM_gaussian_curvature", [mesh])
+            heat[label] = plugin.solve("IGM_heat_geodesic_dist", [mesh, [0], False])
+            vertex_normals[label] = plugin.solve("IGM_normals_vert", [mesh])
+            for result in (
+                principal[label], gaussian[label], heat[label], vertex_normals[label]
+            ):
+                result.expect_no_messages()
+
+        def compare_values(actual, expected, tolerance, label):
+            gsp.expect_equal(len(actual), len(expected), label + " count")
+            for index, (value, reference) in enumerate(zip(actual, expected)):
+                difference = abs(float(value) - float(reference))
+                gsp.expect(
+                    difference <= tolerance,
+                    f"{label} at vertex {index} changed by {difference}",
+                )
+
+        for label in ("translated", "rotated"):
+            compare_values(
+                principal[label].values(2), principal["origin"].values(2), 1e-7,
+                label + " Principal Curvature PV1",
+            )
+            compare_values(
+                principal[label].values(3), principal["origin"].values(3), 1e-7,
+                label + " Principal Curvature PV2",
+            )
+            compare_values(
+                gaussian[label].values(0), gaussian["origin"].values(0), 1e-7,
+                label + " Gaussian Curvature",
+            )
+            compare_values(
+                heat[label].values(0), heat["origin"].values(0), 1e-6,
+                label + " HeatGeo Distance from vertex 0",
+            )
+
+        translated_normals = vertex_normals["translated"].values(0)
+        origin_normals = vertex_normals["origin"].values(0)
+        gsp.expect_equal(len(translated_normals), len(origin_normals), "Vertex Normal count")
+        for index, (actual, expected) in enumerate(zip(translated_normals, origin_normals)):
+            for axis in "XYZ":
+                gsp.expect_close(
+                    getattr(actual, axis), getattr(expected, axis),
+                    f"translated Vertex Normal {index}.{axis}", 1e-9,
+                )
+
+    def principal_curvature_warns_for_large_normal_turns():
+        counts = {}
+        for radius in (2, 5):
+            counts[radius] = []
+            for label, angle in (("axis-aligned", 0.0), ("rotated", 0.7)):
+                mesh = welded_cube(6, angle)
+                gsp.expect_equal(mesh.Vertices.Count, 218, label + " cube vertex count")
+                solved = plugin.solve("IGM_principal_curvature", [mesh, radius])
+                gsp.expect_equal(solved.errors, [], label + " cube curvature errors")
+                count = large_turn_vertex_count(mesh, radius, solved)
+                gsp.expect_equal(
+                    solved.warnings,
+                    [large_turn_warning(count)],
+                    f"{label} cube radius {radius} warning",
+                )
+                counts[radius].append(count)
+            gsp.expect_equal(
+                counts[radius][0], counts[radius][1],
+                f"the radius {radius} warning count after rotation",
+            )
+
+        sphere_result = plugin.solve("IGM_principal_curvature", [sphere_patch(2.0), 2])
+        gsp.expect_equal(sphere_result.errors, [], "sphere patch curvature errors")
+        gsp.expect_equal(sphere_result.warnings, [], "sphere patch curvature warnings")
 
     def random_points_lie_on_the_grid_and_repeat_for_a_seed():
         mesh = triangle_grid(3)
@@ -765,6 +953,14 @@ def main():
     report.run(
         "Principal Curvature: sphere curvature and fixed direction signs",
         principal_curvature_matches_sphere_and_direction_invariants,
+    )
+    report.run(
+        "Equal diagonals: results do not depend on the position of the mesh",
+        equal_diagonal_results_do_not_depend_on_mesh_position,
+    )
+    report.run(
+        "Principal Curvature: warning for a neighbourhood that turns by more than 89 degrees",
+        principal_curvature_warns_for_large_normal_turns,
     )
     report.run(
         "Random Points: grid surface points and seed repeatability",
@@ -1045,6 +1241,11 @@ def main():
         gsp.expect('rhino triangulate' in text, 'quad remark omits Rhino Triangulate: ' + remarks[0])
         gsp.expect('convertquadstotriangles' in text, 'quad remark omits ConvertQuadsToTriangles: ' + remarks[0])
         gsp.expect('shorter diagonal' in text, 'quad remark omits the shorter diagonal: ' + remarks[0])
+        gsp.expect(
+            'if the two diagonals of a quad have the same length within the precision of the '
+            'vertices, igmesh splits the quad from its first corner to its third corner.' in text,
+            'quad remark omits the equal-diagonal rule: ' + remarks[0],
+        )
         gsp.expect('first triangle keeps' in text, 'quad remark omits the first triangle index rule: ' + remarks[0])
         gsp.expect('second triangles follow after the last face' in text, 'quad remark omits appended triangle rows: ' + remarks[0])
 
@@ -1115,8 +1316,8 @@ def main():
         for mesh_label, mesh in meshes:
             face_count = mesh.Faces.Count
             quad_count = mesh.Faces.QuadCount
-            triangles = triangulated_copy(mesh)
-            sources = triangle_source_faces(mesh, triangles)
+            triangles = gsp.triangulated_mesh(mesh)
+            sources = gsp.triangle_source_faces(mesh)
             check_triangle_source_map(mesh, triangles, sources, mesh_label)
             gsp.expect_equal(
                 sources[:face_count], list(range(face_count)),
@@ -1141,6 +1342,11 @@ def main():
                     remark = actual.remarks[0].lower()
                     gsp.expect('convertquadstotriangles' in remark, label + ' remark omits Rhino conversion')
                     gsp.expect('shorter diagonal' in remark, label + ' remark omits the shorter diagonal')
+                    gsp.expect(
+                        'if the two diagonals of a quad have the same length within the precision of the '
+                        'vertices, igmesh splits the quad from its first corner to its third corner.' in remark,
+                        label + ' remark omits the equal-diagonal rule',
+                    )
                     gsp.expect('first triangle keeps' in remark, label + ' remark omits the first triangle rule')
                     gsp.expect('second triangles follow after the last face' in remark, label + ' remark omits appended rows')
                     gsp.expect(f'{quad_count} quad' in remark, label + ' remark omits the quad count')
@@ -1162,7 +1368,7 @@ def main():
 
         with tempfile.TemporaryDirectory(prefix='igmesh-quad-write-') as folder:
             for mesh_label, mesh in meshes:
-                triangles = triangulated_copy(mesh)
+                triangles = gsp.triangulated_mesh(mesh)
                 mesh_path = os.path.join(folder, mesh_label.replace(' ', '-') + '-mesh.obj')
                 triangle_path = os.path.join(folder, mesh_label.replace(' ', '-') + '-triangles.obj')
                 actual = plugin.solve('IGM_write_triangle_mesh', [mesh, mesh_path, True])

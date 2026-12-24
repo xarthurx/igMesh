@@ -264,6 +264,48 @@ public class CurvatureTests {
   }
 
   [Fact]
+  public void CubeWithRightAngleEdgesWarnsAboutUnreliableCurvature() {
+    Bundle input = MeshFixtures.WeldedCubeTriangles(cells: 3).Add("radius", 2);
+    Assert.Equal(56, input.Rows("V"));
+    // Exact 90-degree normal pairs sit on libigl's dot-product boundary. A one-ULP change can cross it.
+    Bundle output = GspCase.Call(
+        "igmesh.principal_curvature", "cube_right_angle_edges", input, stable: false);
+
+    int count = CountLargeTurnVertices(input, 2, output);
+    Assert.True(count >= 24, $"the warning count was {count}, but it must include 24 face vertices");
+    Assert.Single(output.Warnings);
+    Assert.Equal(LargeTurnWarning(count), output.Warnings[0]);
+
+    double[] vertices = input.GetDoubles("V", 3);
+    double[] first = output.GetDoubles("PV1", 1);
+    double[] second = output.GetDoubles("PV2", 1);
+    int flatFaceVertices = 0;
+    for (int vertex = 0; vertex < input.Rows("V"); vertex++) {
+      int offset = 3 * vertex;
+      int boundaryCoordinates = 0;
+      for (int axis = 0; axis < 3; axis++) {
+        boundaryCoordinates += vertices[offset + axis] == 0.0 ||
+                               vertices[offset + axis] == 1.0 ? 1 : 0;
+      }
+      if (boundaryCoordinates != 1) {
+        continue;
+      }
+      flatFaceVertices++;
+      Assert.InRange(Math.Abs(first[vertex]), 0, 1e-9);
+      Assert.InRange(Math.Abs(second[vertex]), 0, 1e-9);
+    }
+    Assert.Equal(24, flatFaceVertices);
+
+    Bundle rotated = MeshFixtures.WeldedCubeTriangles(cells: 3, rotationRadians: 0.7)
+        .Add("radius", 2);
+    Bundle rotatedOutput = Native.Call("igmesh.principal_curvature", rotated);
+    int rotatedCount = CountLargeTurnVertices(rotated, 2, rotatedOutput);
+    Assert.Equal(count, rotatedCount);
+    Assert.Single(rotatedOutput.Warnings);
+    Assert.Equal(LargeTurnWarning(count), rotatedOutput.Warnings[0]);
+  }
+
+  [Fact]
   public void LargeFlatGridKeepsZeroCurvaturesAndUnitDirections() {
     const double scale = 1e160;
     Bundle input = MeshFixtures.TriangleGrid(cells: 3, scale: scale).Add("radius", 5);
@@ -467,5 +509,114 @@ public class CurvatureTests {
       Assert.True(direction[canonicalAxis] > 0.0,
           $"vertex {vertex} direction has a negative canonical component");
     }
+  }
+
+  private static int CountLargeTurnVertices(Bundle mesh, int radius, Bundle output) {
+    const double minimumDot = 0.01745240643728351;
+    double[] vertices = mesh.GetDoubles("V", 3);
+    int[] faces = mesh.GetInts("F", 3);
+    int vertexCount = checked((int)mesh.Rows("V"));
+    double[] principal1 = output.GetDoubles("PV1", 1);
+    double[] principal2 = output.GetDoubles("PV2", 1);
+    double[] normals = new double[3 * vertexCount];
+    var neighbors = Enumerable.Range(0, vertexCount)
+        .Select(static _ => new System.Collections.Generic.HashSet<int>()).ToArray();
+
+    for (int face = 0; face < faces.Length / 3; face++) {
+      int a = faces[3 * face];
+      int b = faces[3 * face + 1];
+      int c = faces[3 * face + 2];
+      int aOffset = 3 * a;
+      int bOffset = 3 * b;
+      int cOffset = 3 * c;
+      double ux = vertices[bOffset] - vertices[aOffset];
+      double uy = vertices[bOffset + 1] - vertices[aOffset + 1];
+      double uz = vertices[bOffset + 2] - vertices[aOffset + 2];
+      double vx = vertices[cOffset] - vertices[aOffset];
+      double vy = vertices[cOffset + 1] - vertices[aOffset + 1];
+      double vz = vertices[cOffset + 2] - vertices[aOffset + 2];
+      double nx = uy * vz - uz * vy;
+      double ny = uz * vx - ux * vz;
+      double nz = ux * vy - uy * vx;
+      double areaLength = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+      if (!double.IsFinite(areaLength) || areaLength == 0.0) {
+        continue;
+      }
+      foreach (int vertex in new[] { a, b, c }) {
+        int offset = 3 * vertex;
+        normals[offset] += nx;
+        normals[offset + 1] += ny;
+        normals[offset + 2] += nz;
+      }
+      neighbors[a].Add(b);
+      neighbors[a].Add(c);
+      neighbors[b].Add(a);
+      neighbors[b].Add(c);
+      neighbors[c].Add(a);
+      neighbors[c].Add(b);
+    }
+
+    for (int vertex = 0; vertex < vertexCount; vertex++) {
+      int offset = 3 * vertex;
+      double length = Math.Sqrt(normals[offset] * normals[offset] +
+                                normals[offset + 1] * normals[offset + 1] +
+                                normals[offset + 2] * normals[offset + 2]);
+      if (length > 0.0 && double.IsFinite(length)) {
+        normals[offset] /= length;
+        normals[offset + 1] /= length;
+        normals[offset + 2] /= length;
+      }
+    }
+
+    int effectiveRadius = Math.Max(radius, 2);
+    int[] seen = new int[vertexCount];
+    var pending = new System.Collections.Generic.List<int>(vertexCount);
+    int count = 0;
+    for (int source = 0; source < vertexCount; source++) {
+      if (!double.IsFinite(principal1[source]) || !double.IsFinite(principal2[source])) {
+        continue;
+      }
+      pending.Clear();
+      pending.Add(source);
+      seen[source] = source + 1;
+      int layerBegin = 0;
+      int layerEnd = 1;
+      bool found = false;
+      for (int depth = 0; depth < effectiveRadius && !found; depth++) {
+        for (int row = layerBegin; row < layerEnd && !found; row++) {
+          int vertex = pending[row];
+          foreach (int neighbor in neighbors[vertex]) {
+            if (seen[neighbor] == source + 1) {
+              continue;
+            }
+            seen[neighbor] = source + 1;
+            int first = 3 * source;
+            int second = 3 * neighbor;
+            double dot = normals[first] * normals[second] +
+                         normals[first + 1] * normals[second + 1] +
+                         normals[first + 2] * normals[second + 2];
+            if (double.IsFinite(dot) && dot < minimumDot) {
+              found = true;
+              break;
+            }
+            pending.Add(neighbor);
+          }
+        }
+        layerBegin = layerEnd;
+        layerEnd = pending.Count;
+      }
+      count += found ? 1 : 0;
+    }
+    return count;
+  }
+
+  private static string LargeTurnWarning(int count) {
+    string noun = count == 1 ? "vertex" : "vertices";
+    string verb = count == 1 ? "has" : "have";
+    string pronoun = count == 1 ? "its" : "their";
+    return $"principal_curvature: {count} {noun} {verb} a neighbor within the radius whose normal " +
+           $"is more than 89 degrees from the vertex normal; {pronoun} PD1, PD2, PV1, and PV2 values " +
+           "are not reliable and can change when the mesh rotates. A smaller radius or a finer mesh " +
+           "reduces their number.";
   }
 }

@@ -112,7 +112,9 @@ internal static class BundleRhinoExtensions {
 
   // Adds a mesh as the arrays "V" and "F". If the prefix is not empty, the names are
   // "<prefix>.V" and "<prefix>.F". The vertices keep double precision. This method does not
-  // change the mesh.
+  // change the mesh. In triangle mode, a mesh with quads gets the rows that Rhino gives for a
+  // duplicate after ConvertQuadsToTriangles(), with one exception: a quad whose two diagonals
+  // have the same length within the tolerance is split along a-c.
   public static Bundle AddMesh(this Bundle bundle,
                                Mesh mesh,
                                string prefix = "",
@@ -121,9 +123,23 @@ internal static class BundleRhinoExtensions {
     // One call into Rhino gives all faces, 4 indices each, with D == C for a triangle. A read
     // of each face is one call into native code: 200,000 calls for a mesh with 200,000 faces.
     bool converted = faces == MeshFaces.Triangles && mesh.Faces.QuadCount > 0;
-    int[] rows = converted
-        ? TriangulatedRows(mesh)
-        : mesh.Faces.ToIntArray(false);
+    Point3d[] points = mesh.Vertices.ToPoint3dArray();
+    int[] rows;
+    if (converted) {
+      int[] inputFaces = mesh.Faces.ToIntArray(false);
+      rows = TriangulatedRows(mesh);
+      try {
+        MeshFacePacking.ReplaceTiedQuadRows(
+            inputFaces,
+            rows,
+            PointCoordinates(points),
+            mesh.Vertices.UseDoublePrecisionVertices);
+      } catch (ArgumentException error) {
+        throw new GspException(GspStatus.InternalError, error.Message);
+      }
+    } else {
+      rows = mesh.Faces.ToIntArray(false);
+    }
     int cols;
     int[] indices = converted || rows.Length == 4 * mesh.Faces.Count
         ? MeshFacePacking.PackQuadRows(rows, faces, out cols)
@@ -132,7 +148,7 @@ internal static class BundleRhinoExtensions {
             static face => new MeshFaceIndices(face.A, face.B, face.C, face.D),
             faces,
             out cols);
-    return bundle.AddPoints(MeshName(prefix, "V"), mesh.Vertices.ToPoint3dArray())
+    return bundle.AddPoints(MeshName(prefix, "V"), points)
         .Add(MeshName(prefix, "F"), indices, indices.Length / cols, cols);
   }
 
@@ -151,37 +167,13 @@ internal static class BundleRhinoExtensions {
       return identity;
     }
 
+    int[] inputFaces = mesh.Faces.ToIntArray(false);
     int[] rows = TriangulatedRows(mesh);
-    int triangleCount = rows.Length / 4;
-    if (rows.Length % 4 != 0 || triangleCount < faceCount) {
-      throw new GspException(
-          GspStatus.InternalError,
-          "Rhino returned an invalid face array after converting quads to triangles.");
+    try {
+      return MeshFacePacking.MapTriangleRowsToSourceFaces(inputFaces, rows);
+    } catch (ArgumentException error) {
+      throw new GspException(GspStatus.InternalError, error.Message);
     }
-
-    int[] sources = new int[triangleCount];
-    for (int face = 0; face < faceCount; face++) {
-      sources[face] = face;
-    }
-
-    int appendedFace = faceCount;
-    for (int face = 0; face < faceCount; face++) {
-      MeshFace quad = mesh.Faces[face];
-      if (!quad.IsQuad || appendedFace == triangleCount) {
-        continue;
-      }
-      if (IsSecondTriangleOfQuad(rows, face, appendedFace, quad)) {
-        sources[appendedFace] = face;
-        appendedFace++;
-      }
-    }
-
-    if (appendedFace != triangleCount) {
-      throw new GspException(
-          GspStatus.InternalError,
-          $"could not map appended triangle row {appendedFace} to an input quad face.");
-    }
-    return sources;
   }
 
   // Reads a mesh from the arrays "V" and "F", or from "<prefix>.V" and "<prefix>.F". The
@@ -260,35 +252,14 @@ internal static class BundleRhinoExtensions {
     return duplicate.Faces.ToIntArray(false);
   }
 
-  private static bool IsSecondTriangleOfQuad(int[] rows,
-                                             int quadFace,
-                                             int appendedFace,
-                                             MeshFace quad) {
-    if (quad.A == quad.B || quad.A == quad.C || quad.A == quad.D
-        || quad.B == quad.C || quad.B == quad.D || quad.C == quad.D) {
-      return false;
+  private static double[] PointCoordinates(Point3d[] points) {
+    double[] coordinates = new double[3 * points.Length];
+    for (int index = 0; index < points.Length; index++) {
+      coordinates[3 * index] = points[index].X;
+      coordinates[3 * index + 1] = points[index].Y;
+      coordinates[3 * index + 2] = points[index].Z;
     }
-
-    int appended = 4 * appendedFace;
-    int first = 4 * quadFace;
-    if (!QuadContains(quad, rows[appended])
-        || !QuadContains(quad, rows[appended + 1])
-        || !QuadContains(quad, rows[appended + 2])) {
-      return false;
-    }
-
-    return (TriangleContains(rows, first, quad.A) || TriangleContains(rows, appended, quad.A))
-        && (TriangleContains(rows, first, quad.B) || TriangleContains(rows, appended, quad.B))
-        && (TriangleContains(rows, first, quad.C) || TriangleContains(rows, appended, quad.C))
-        && (TriangleContains(rows, first, quad.D) || TriangleContains(rows, appended, quad.D));
-  }
-
-  private static bool QuadContains(MeshFace quad, int vertex) {
-    return quad.A == vertex || quad.B == vertex || quad.C == vertex || quad.D == vertex;
-  }
-
-  private static bool TriangleContains(int[] rows, int offset, int vertex) {
-    return rows[offset] == vertex || rows[offset + 1] == vertex || rows[offset + 2] == vertex;
+    return coordinates;
   }
 
   private static GspException Bad(string message) {

@@ -21,7 +21,9 @@ internal static class MeshComponentRemarks {
     string splitTriangleLabel = splitTriangleCount == 1 ? "triangle" : "triangles";
     remark = $"The input has {quadCount} {quadLabel} and {triangleCount} {triangleLabel}. " +
              $"Rhino Triangulate (ConvertQuadsToTriangles) splits each quad along its shorter " +
-             $"diagonal. The first triangle keeps the quad face index. The second triangles " +
+             $"diagonal. If the two diagonals of a quad have the same length within the " +
+             $"precision of the vertices, igMesh splits the quad from its first corner to its " +
+             $"third corner. The first triangle keeps the quad face index. The second triangles " +
              $"follow after the last face. The native function receives {splitTriangleCount} " +
              $"{splitTriangleLabel}.";
     return true;

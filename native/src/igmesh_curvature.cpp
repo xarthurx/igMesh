@@ -173,6 +173,59 @@ bool canonicalize_direction(Eigen::RowVector3d& direction) {
   return false;
 }
 
+size_t count_vertices_with_large_normal_turn(
+    const Eigen::MatrixXd& vertex_normals,
+    const std::vector<std::vector<int32_t>>& neighbors,
+    const std::vector<bool>& bad,
+    unsigned radius) {
+  constexpr double minimum_dot = 0.01745240643728351;
+  const size_t vertex_count = static_cast<size_t>(vertex_normals.rows());
+  std::vector<uint32_t> seen(vertex_count, 0);
+  std::vector<int32_t> pending;
+  pending.reserve(vertex_count);
+  uint32_t generation = 0;
+  size_t count = 0;
+
+  for (size_t source = 0; source < vertex_count; ++source) {
+    if (bad[source]) {
+      continue;
+    }
+    if (++generation == 0) {
+      std::fill(seen.begin(), seen.end(), 0);
+      generation = 1;
+    }
+
+    pending.clear();
+    pending.push_back(static_cast<int32_t>(source));
+    seen[source] = generation;
+    size_t layer_begin = 0;
+    size_t layer_end = 1;
+    bool found = false;
+    for (unsigned depth = 0; depth < radius && !found; ++depth) {
+      for (size_t row = layer_begin; row < layer_end && !found; ++row) {
+        const int32_t vertex = pending[row];
+        for (const int32_t neighbor : neighbors[static_cast<size_t>(vertex)]) {
+          const size_t neighbor_index = static_cast<size_t>(neighbor);
+          if (seen[neighbor_index] == generation) {
+            continue;
+          }
+          seen[neighbor_index] = generation;
+          const double dot = vertex_normals.row(neighbor).dot(
+              vertex_normals.row(static_cast<Eigen::Index>(source)));
+          if (std::isfinite(dot) && dot < minimum_dot) {
+            found = true;
+            break;
+          }
+          pending.push_back(neighbor);
+        }
+      }
+      layer_begin = layer_end;
+      layer_end = pending.size();
+    }
+    count += found ? 1 : 0;
+  }
+  return count;
+}
 
 }
 
@@ -629,6 +682,22 @@ GSP_FUNCTION("igmesh.principal_curvature", in, out,
       const std::string noun = undefined_curvature_outputs == 1 ? "output is" : "outputs are";
       out.warn("principal_curvature: " + std::to_string(undefined_curvature_outputs) +
                " principal curvature " + noun + " undefined.");
+    }
+    // libigl's tangent-plane filter accepts a candidate only when the normal dot product is
+    // positive. If fewer than six candidates pass, libigl uses the full neighborhood. Rounding
+    // can move the dot product across zero at a 90-degree edge when the mesh rotates.
+    const size_t large_turn_vertices = count_vertices_with_large_normal_turn(
+        curvature.vertex_normals, neighbors, bad, effective_radius);
+    if (large_turn_vertices > 0) {
+      const bool singular = large_turn_vertices == 1;
+      const std::string noun = singular ? "vertex" : "vertices";
+      const std::string verb = singular ? "has" : "have";
+      const std::string pronoun = singular ? "its" : "their";
+      out.warn("principal_curvature: " + std::to_string(large_turn_vertices) + " " + noun +
+               " " + verb + " a neighbor within the radius whose normal is more than 89 degrees "
+               "from the vertex normal; " + pronoun +
+               " PD1, PD2, PV1, and PV2 values are not reliable and can change when the mesh "
+               "rotates. A smaller radius or a finer mesh reduces their number.");
     }
   }
 
