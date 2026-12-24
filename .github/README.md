@@ -120,6 +120,7 @@ Most components call [libigl](https://libigl.github.io/) functions in a native C
 - **Quads with equal diagonals:** if the two diagonals of a quad have the same length within the precision of the vertices, the components that need triangles split the quad from its first corner to its third corner. Rhino's Triangulate selects the diagonal of such a quad from rounding errors. In 0.7.1, the results of **Vertex Normal**, **Principal Curvature** and **HeatGeo Distance** for a sphere thus changed when the mesh moved. All other quads keep the split of Rhino.
 - **Principal Curvature** shows a warning if the neighbourhood of a vertex turns by more than 89 degrees, for example across an edge of 90 degrees. The values at these vertices are not reliable: they can change when the mesh rotates. The values are the same as in 0.7.1.
 - **Principal Curvature:** the text of the input `radius` is correct now. The radius is the number of edge steps from the vertex, and a value below 2 counts as 2.
+- **Signed Distance:** the first call with the sign type 1 or 2 is faster: 120 to 150 ms in place of 750 ms for a mesh with 200,000 triangles. A call with 512 query points or more uses all processor cores for each sign type: 10,000 points take about 90 ms in place of 600 ms with the sign type 1. The results do not change.
 
 ## Building from source
 

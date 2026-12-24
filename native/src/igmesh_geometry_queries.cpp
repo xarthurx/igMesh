@@ -8,6 +8,7 @@
 #include <memory>
 #include <numeric>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -16,7 +17,6 @@
 #include <Eigen/Sparse>
 
 #include <igl/AABB.h>
-#include <igl/WindingNumberAABB.h>
 #include <igl/barycenter.h>
 #include <igl/cotmatrix.h>
 #include <igl/fast_winding_number.h>
@@ -34,6 +34,7 @@
 #include <gsp/gsp.h>
 
 #include "igmesh_common.h"
+#include "igmesh_winding_tree.h"
 
 namespace {
 
@@ -114,12 +115,12 @@ std::shared_ptr<const FastWindingData> fast_winding_data(const gsp::MeshView& me
 }
 
 struct WindingData {
-  igl::WindingNumberAABB<double, int> hierarchy;
+  MeshFrame frame;
+  igmesh::WindingTree tree;
 };
 
-// The exact winding number hierarchy of sign types 1 and 2. Its build is the largest cost of a
-// first call, and each later query costs much less than a sum over all faces. Thus the cache
-// keeps it, and a call with many query points stays fast.
+// This exact winding hierarchy is igMesh code. It welds equal vertices and merges child edge chains.
+// This avoids libigl's repeated edge sorts and rand() apex choice.
 std::shared_ptr<const WindingData> winding_data(const gsp::MeshView& mesh) {
   static gsp::Cache<WindingData> cache{4};
   const auto key = gsp::CacheKey().add(mesh.V).add(mesh.F);
@@ -127,18 +128,24 @@ std::shared_ptr<const WindingData> winding_data(const gsp::MeshView& mesh) {
     auto result = std::make_shared<WindingData>();
     const MatrixXd V = igmesh::vertices(mesh);
     const MatrixXi F = igmesh::faces(mesh);
-    // WindingNumberAABB requires 3D triangle data with nonempty, valid faces. It keeps its own
-    // copy of the mesh, and the cache never moves the object after this build.
-    result->hierarchy.set_mesh(V, F);
-    result->hierarchy.grow();
+    if (!result->frame.initialize(V)) {
+      throw gsp::Error("signed_distance: the mesh has no finite vertices.");
+    }
+    if (F.rows() > 0) {
+      result->tree.build(result->frame.V, F);
+    }
     return result;
   });
 }
 
 struct DistanceTree {
+  MeshFrame frame;
   MatrixXd V;
+  MatrixXd source_V;
   MatrixXi F;
   igl::AABB<MatrixXd, 3> tree;
+  igl::AABB<MatrixXd, 3> source_tree;
+  bool coordinates_normalized = false;
 };
 
 std::shared_ptr<const DistanceTree> distance_tree(const gsp::MeshView& mesh) {
@@ -146,16 +153,31 @@ std::shared_ptr<const DistanceTree> distance_tree(const gsp::MeshView& mesh) {
   const auto key = gsp::CacheKey().add(mesh.V).add(mesh.F);
   return cache.get_or_make(key, [&] {
     auto result = std::make_shared<DistanceTree>();
-    result->V = igmesh::vertices(mesh);
+    const MatrixXd source_V = igmesh::vertices(mesh);
     result->F = igmesh::faces(mesh);
     if (result->F.rows() == 0) {
       throw gsp::Error("signed_distance: the mesh has no triangles.");
     }
-    if (result->V.rows() == 0) {
+    if (source_V.rows() == 0) {
       throw gsp::Error("signed_distance: the mesh has no vertices.");
     }
     if (result->F.rows() > std::numeric_limits<int>::max()) {
       throw gsp::Error("signed_distance: the mesh has too many triangles for libigl.");
+    }
+    const double max_abs_coordinate = source_V.cwiseAbs().maxCoeff();
+    // Libigl's triangle distance test has fourth-order products at extreme scales.
+    if (max_abs_coordinate > 1e75 ||
+        (max_abs_coordinate > 0.0 && max_abs_coordinate < 1e-75)) {
+      if (!result->frame.initialize(source_V)) {
+        throw gsp::Error("signed_distance: the mesh cannot be normalized.");
+      }
+      result->V = result->frame.V;
+      result->source_V = source_V;
+      // Keep a source-coordinate tree for queries that cannot be normalized.
+      result->source_tree.init(result->source_V, result->F);
+      result->coordinates_normalized = true;
+    } else {
+      result->V = source_V;
     }
     const int face_count = static_cast<int>(result->F.rows());
     MatrixXd barycenters;
@@ -767,10 +789,11 @@ static double winding_sign(double winding_number) {
 }
 
 // Computes signed distances, nearest faces, and closest points. Replaces IGM_signed_distance.
+// Types 1 and 2 use the exact igMesh winding hierarchy. libigl's hierarchy builds slowly because
+// it sorts each node's edges and uses rand() for fan apexes.
 // V2 accepts sign types 0 through 4. Missing sign_type defaults to the v1 value 4.
 // It returns NaN for pseudonormal distances on open or nonmanifold meshes.
-// Difference from v1: for the winding-number types (1, 2 and 4), the winding number gives only
-// the sign (see winding_sign); the magnitude is the unsigned distance.
+// For winding types 1, 2, and 4, winding gives only the sign. The magnitude is the unsigned distance.
 // It caches search trees. Libigl needs 3D points, nonempty triangles, and valid indices.
 GSP_FUNCTION("igmesh.signed_distance", in, out,
              gsp::input_mesh().triangles(),
@@ -831,6 +854,13 @@ GSP_FUNCTION("igmesh.signed_distance", in, out,
     winding = winding_future.get();
   }
 
+  MatrixXd normalized_winding_P;
+  bool all_winding_queries_normalized = false;
+  if (winding) {
+    all_winding_queries_normalized =
+        winding->frame.normalize_points(P, normalized_winding_P);
+  }
+
   std::shared_ptr<const FastWindingData> fast;
   MatrixXd normalized_P;
   std::vector<uint8_t> query_normalized(static_cast<size_t>(P.rows()), 1);
@@ -861,36 +891,89 @@ GSP_FUNCTION("igmesh.signed_distance", in, out,
     }
   }
 
-  size_t undefined_pseudonormal = 0;
-  size_t undefined_nearest_distance = 0;
-  size_t undefined_nearest_closest = 0;
-  size_t undefined_nearest_face = 0;
-  size_t undefined_distance_nonfinite = 0;
-  for (Eigen::Index row = 0; row < P.rows(); ++row) {
-    const Row3 query = P.row(row);
+  MatrixXd normalized_distance_P;
+  std::vector<uint8_t> distance_query_normalized;
+  if (tree_data->coordinates_normalized) {
+    distance_query_normalized.assign(static_cast<size_t>(P.rows()), 0);
+    tree_data->frame.normalize_points(P, normalized_distance_P);
+    for (Eigen::Index row = 0; row < P.rows(); ++row) {
+      if (normalized_distance_P.row(row).allFinite()) {
+        distance_query_normalized[static_cast<size_t>(row)] = 1;
+      }
+    }
+  }
+
+  constexpr uint8_t nearest_distance_warning = 1U << 0;
+  constexpr uint8_t nearest_face_warning = 1U << 1;
+  constexpr uint8_t nearest_closest_warning = 1U << 2;
+  constexpr uint8_t pseudonormal_warning = 1U << 3;
+  constexpr uint8_t nonfinite_distance_warning = 1U << 4;
+  std::vector<uint8_t> row_warnings(static_cast<size_t>(P.rows()), 0);
+  const auto process_row = [&](Eigen::Index row) {
+    uint8_t warnings = 0;
+    Row3 query = P.row(row);
+    bool use_normalized_coordinates = false;
+    if (tree_data->coordinates_normalized) {
+      if (distance_query_normalized[static_cast<size_t>(row)]) {
+        query = normalized_distance_P.row(row);
+        use_normalized_coordinates = true;
+      } else if (sign_type == 0) {
+        warnings = static_cast<uint8_t>(warnings | nearest_distance_warning);
+        warnings = static_cast<uint8_t>(warnings | nearest_face_warning);
+        warnings = static_cast<uint8_t>(warnings | nearest_closest_warning);
+        row_warnings[static_cast<size_t>(row)] = warnings;
+        return;
+      }
+    }
+    const MatrixXd& distance_vertices =
+        tree_data->coordinates_normalized && !use_normalized_coordinates
+            ? tree_data->source_V
+            : tree_data->V;
+    const igl::AABB<MatrixXd, 3>& distance_hierarchy =
+        tree_data->coordinates_normalized && !use_normalized_coordinates
+            ? tree_data->source_tree
+            : tree_data->tree;
     Row3 closest_local;
     int face = -1;
-    const double squared = tree_data->tree.squared_distance(
-        tree_data->V, tree_data->F, query, face, closest_local);
+    const double squared = distance_hierarchy.squared_distance(
+        distance_vertices, tree_data->F, query, face, closest_local);
     const bool face_found = face >= 0 && face < tree_data->F.rows();
     if (face_found) {
       faces(row) = face;
     } else {
-      ++undefined_nearest_face;
+      warnings = static_cast<uint8_t>(warnings | nearest_face_warning);
     }
     if (!face_found || !std::isfinite(squared) || squared < 0.0 || !closest_local.allFinite()) {
-      ++undefined_nearest_distance;
-      ++undefined_nearest_closest;
-      continue;
+      warnings = static_cast<uint8_t>(warnings | nearest_distance_warning);
+      warnings = static_cast<uint8_t>(warnings | nearest_closest_warning);
+      row_warnings[static_cast<size_t>(row)] = warnings;
+      return;
     }
-    closest.row(row) = closest_local;
+    Row3 closest_output = closest_local;
+    if (use_normalized_coordinates) {
+      for (Eigen::Index axis = 0; axis < 3; ++axis) {
+        closest_output(axis) = tree_data->frame.restore_length(closest_local(axis)) +
+            tree_data->frame.transform.center(axis);
+      }
+    }
+    if (!closest_output.allFinite()) {
+      warnings = static_cast<uint8_t>(warnings | nearest_distance_warning);
+      warnings = static_cast<uint8_t>(warnings | nearest_closest_warning);
+      row_warnings[static_cast<size_t>(row)] = warnings;
+      return;
+    }
+    closest.row(row) = closest_output;
 
-    const double magnitude = std::sqrt(squared);
+    const double normalized_magnitude = std::sqrt(squared);
+    const double magnitude = use_normalized_coordinates
+        ? tree_data->frame.restore_length(normalized_magnitude)
+        : normalized_magnitude;
     double sign = 1.0;
     if (sign_type == 0) {
       if (!pseudo || !pseudo->valid) {
-        ++undefined_pseudonormal;
-        continue;
+        warnings = static_cast<uint8_t>(warnings | pseudonormal_warning);
+        row_warnings[static_cast<size_t>(row)] = warnings;
+        return;
       }
       Row3 pseudo_closest = closest_local;
       Row3 normal;
@@ -899,19 +982,70 @@ GSP_FUNCTION("igmesh.signed_distance", in, out,
                              pseudo->face, pseudo->vertex, pseudo->edge,
                              pseudo->edge_map, query, face, pseudo_closest, sign, normal);
       if (!std::isfinite(sign) || !normal.allFinite()) {
-        ++undefined_pseudonormal;
-        continue;
+        warnings = static_cast<uint8_t>(warnings | pseudonormal_warning);
+        row_warnings[static_cast<size_t>(row)] = warnings;
+        return;
       }
-    } else if (sign_type == 1 || sign_type == 2) {
-      sign = winding_sign(winding->hierarchy.winding_number(query.transpose()));
+    } else if ((sign_type == 1 || sign_type == 2) &&
+               (all_winding_queries_normalized ||
+                normalized_winding_P.row(row).allFinite())) {
+      const Vec3 normalized_query = normalized_winding_P.row(row).transpose();
+      sign = winding_sign(winding->tree.winding_number(normalized_query));
     } else if (sign_type == 4 && query_normalized[static_cast<size_t>(row)]) {
       sign = winding_sign(fast_values(row));
     }
     distances(row) = sign * magnitude;
     if (!std::isfinite(distances(row))) {
       distances(row) = std::numeric_limits<double>::quiet_NaN();
-      ++undefined_distance_nonfinite;
+      warnings = static_cast<uint8_t>(warnings | nonfinite_distance_warning);
     }
+    row_warnings[static_cast<size_t>(row)] = warnings;
+  };
+
+  constexpr Eigen::Index parallel_minimum_rows = 512;
+  const std::size_t row_count = static_cast<std::size_t>(P.rows());
+  const unsigned int available_threads = std::thread::hardware_concurrency();
+  const std::size_t worker_count = std::min(
+      static_cast<std::size_t>(available_threads), row_count);
+  if (P.rows() >= parallel_minimum_rows && worker_count > 1) {
+    std::vector<std::jthread> workers;
+    workers.reserve(worker_count);
+    const std::size_t rows_per_worker = row_count / worker_count;
+    const std::size_t extra_rows = row_count % worker_count;
+    for (std::size_t worker = 0; worker < worker_count; ++worker) {
+      const std::size_t begin = worker * rows_per_worker +
+          std::min(worker, extra_rows);
+      const std::size_t end = begin + rows_per_worker +
+          static_cast<std::size_t>(worker < extra_rows);
+      workers.emplace_back([&process_row, begin, end] {
+        for (std::size_t row = begin; row < end; ++row) {
+          process_row(static_cast<Eigen::Index>(row));
+        }
+      });
+    }
+    for (std::jthread& worker : workers) {
+      worker.join();
+    }
+  } else {
+    for (Eigen::Index row = 0; row < P.rows(); ++row) {
+      process_row(row);
+    }
+  }
+
+  size_t undefined_pseudonormal = 0;
+  size_t undefined_nearest_distance = 0;
+  size_t undefined_nearest_closest = 0;
+  size_t undefined_nearest_face = 0;
+  size_t undefined_distance_nonfinite = 0;
+  for (uint8_t warnings : row_warnings) {
+    undefined_nearest_distance +=
+        (warnings & nearest_distance_warning) != 0 ? 1U : 0U;
+    undefined_nearest_face += (warnings & nearest_face_warning) != 0 ? 1U : 0U;
+    undefined_nearest_closest +=
+        (warnings & nearest_closest_warning) != 0 ? 1U : 0U;
+    undefined_pseudonormal += (warnings & pseudonormal_warning) != 0 ? 1U : 0U;
+    undefined_distance_nonfinite +=
+        (warnings & nonfinite_distance_warning) != 0 ? 1U : 0U;
   }
   if (undefined_nearest_distance > 0) {
     out.warn("signed_distance: " + std::to_string(undefined_nearest_distance) +

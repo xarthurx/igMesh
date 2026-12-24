@@ -13,6 +13,7 @@ Build the plugin first: python3 core/tools/gsp.py check
 import json
 import math
 import os
+import random
 import shutil
 import sys
 import tempfile
@@ -1179,6 +1180,72 @@ def main():
         gsp.expect_point(closest[1], (1, 0, 0), 'outside closest point', 1e-10)
         gsp.expect(all(abs(abs(getattr(closest[0], axis)) - 1/3) < 1e-10 for axis in 'XYZ'), 'inside closest point is not on an octahedron face')
 
+    def test_signed_distance_winding_sign_for_welded_and_unwelded_sphere():
+        geometry = Rhino.Geometry
+        welded = geometry.Mesh.CreateFromSphere(
+            geometry.Sphere(geometry.Point3d.Origin, 2.0), 40, 20
+        )
+        unwelded = welded.DuplicateMesh()
+        unwelded.Unweld(0.0, True)
+
+        points = [
+            geometry.Point3d(0.0, 0.0, 0.0),
+            geometry.Point3d(1.9, 0.0, 0.0),
+            geometry.Point3d(2.5, 0.0, 0.0),
+            geometry.Point3d(0.0, 0.0, 30.0),
+        ]
+        generator = random.Random(1729)
+        while len(points) < 44:
+            point = geometry.Point3d(
+                generator.uniform(-3.0, 3.0),
+                generator.uniform(-3.0, 3.0),
+                generator.uniform(-3.0, 3.0),
+            )
+            radius = math.sqrt(point.X * point.X + point.Y * point.Y + point.Z * point.Z)
+            if 1.95 <= radius <= 2.0:
+                continue
+            points.append(point)
+
+        unsigned = {}
+        for label, mesh in (('welded', welded), ('unwelded', unwelded)):
+            solved = plugin.solve('IGM_signed_distance', [mesh, points, 3])
+            solved.expect_no_messages()
+            unsigned[label] = solved.values(0)
+
+        for sign_type in (1, 2):
+            results = {}
+            for label, mesh in (('welded', welded), ('unwelded', unwelded)):
+                solved = plugin.solve('IGM_signed_distance', [mesh, points, sign_type])
+                solved.expect_no_messages()
+                results[label] = solved.values(0)
+
+            for index, point in enumerate(points):
+                radius = math.sqrt(point.X * point.X + point.Y * point.Y + point.Z * point.Z)
+                if radius < 1.95:
+                    expected_sign = -1.0
+                else:
+                    gsp.expect(radius > 2.0, f'query {index} is in the excluded radius band')
+                    expected_sign = 1.0
+
+                welded_distance = results['welded'][index]
+                unwelded_distance = results['unwelded'][index]
+                gsp.expect(
+                    welded_distance * expected_sign > 0.0,
+                    f'sign type {sign_type} gave the wrong sign at query {index}',
+                )
+                gsp.expect(
+                    abs(welded_distance - unwelded_distance) <= 1e-12,
+                    f'sign type {sign_type} changed after unwelding at query {index}',
+                )
+                gsp.expect(
+                    abs(abs(welded_distance) - unsigned['welded'][index]) <= 1e-12,
+                    f'sign type {sign_type} changed the distance magnitude at query {index}',
+                )
+                gsp.expect(
+                    abs(abs(unwelded_distance) - unsigned['unwelded'][index]) <= 1e-12,
+                    f'sign type {sign_type} changed the unwelded distance magnitude at query {index}',
+                )
+
     def test_harmonic_parametrization():
         solved = plugin.solve('IGM_paramHarmonic', [triangle_grid(2), 1])
         solved.expect_no_messages()
@@ -1472,6 +1539,10 @@ def main():
     report.run('Gaussian Curvature: octahedron angle defect', test_gaussian_curvature)
     report.run('Winding Number: inside and outside queries', test_winding_number)
     report.run('Signed Distance: octahedron center and exterior', test_signed_distance)
+    report.run(
+        'Signed Distance: the winding number sign for a welded and an unwelded sphere',
+        test_signed_distance_winding_sign_for_welded_and_unwelded_sphere,
+    )
     report.run('Harmonic Parametrization: disk boundary circle', test_harmonic_parametrization)
     report.run('Mesh Closest Point Normal: flat mesh query', test_closest_point_normal)
     report.run('Constrained Scalar: linear field', test_constrained_scalar)
