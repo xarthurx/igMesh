@@ -131,11 +131,27 @@ jobs:
         with:
           python-version: "3.12"
 
+      # One download for each platform. One download that merges the two artifacts writes the two
+      # builds of the plugin assembly to the same file at the same time. The file was then a mix
+      # of the two builds, and Rhino could not load it.
       - uses: actions/download-artifact@v8
         with:
-          pattern: plugin-*
+          name: plugin-Windows
           path: artifacts/plugin/
-          merge-multiple: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin-macOS
+          path: artifacts/plugin-macos/
+
+      # The package has the managed files of the Windows build and the two native libraries.
+      - name: Add the macOS native library
+        shell: pwsh
+        run: |
+          $libraries = @(Get-ChildItem artifacts/plugin-macos -Filter *.dylib)
+          if ($libraries.Count -ne 1) { throw "The macOS artifact must have one .dylib file" }
+          Copy-Item $libraries[0].FullName artifacts/plugin/
+          Remove-Item artifacts/plugin-macos -Recurse -Force
 
       - name: Check the merged plugin files
         run: python core/tools/gsp.py check-package artifacts/plugin --require win,mac --native IgMeshNative
@@ -163,6 +179,24 @@ jobs:
           $package = Get-ChildItem artifacts/yak-package\*.yak | Select-Object -First 1
           if ($null -eq $package) { throw "Yak did not create a package" }
           python core/tools/gsp.py check-package $package.FullName --require win,mac --native IgMeshNative
+
+      - name: Check that the Yak archive has the built files without a change
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem artifacts/yak-package\*.yak | Select-Object -First 1
+          $content = Join-Path $env:RUNNER_TEMP "yak-content"
+          Copy-Item $package.FullName (Join-Path $env:RUNNER_TEMP "yak-package.zip")
+          Expand-Archive (Join-Path $env:RUNNER_TEMP "yak-package.zip") $content
+          $built = @(Get-ChildItem artifacts/plugin -File | Where-Object { $_.Extension -in ".gha", ".dll", ".dylib" })
+          if ($built.Count -lt 3) { throw "artifacts/plugin must have the plugin assembly and the two native libraries" }
+          foreach ($file in $built) {
+            $packed = Join-Path $content $file.Name
+            if (-not (Test-Path $packed)) { throw "$($file.Name) is not in the Yak archive" }
+            if ((Get-FileHash $packed).Hash -ne (Get-FileHash $file.FullName).Hash) {
+              throw "$($file.Name) in the Yak archive is not the built file"
+            }
+            "{0}  {1}" -f (Get-FileHash $file.FullName).Hash.Substring(0, 16), $file.Name
+          }
 
       - name: Upload the Yak package
         uses: actions/upload-artifact@v7
