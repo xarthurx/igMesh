@@ -8,7 +8,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
 
-    <Version>0.7.1</Version>
+    <Version>0.7.2</Version>
     <Title>igm</Title>
     <Company>Synestia LTD</Company>
     <Description>Mesh processing for Grasshopper. Free for noncommercial use. Commercial use requires prior written permission. See LICENSE.txt.</Description>
