@@ -19,6 +19,7 @@ python3 core/tools/gsp_rhino.py
 - `igm/` contains the Rhino 8 Grasshopper plug-in and builds `igm.gha`.
 - `native/` contains the C++ functions and CMake presets.
 - `tests/` contains native tests, case files and `rhino_smoke.py`.
+- `tests/compat/` contains Grasshopper files that earlier versions saved. Its README gives their content and their use.
 - `core/` is the upstream GeoSharPlus core. Do not change it here.
 - `artifacts/plugin/` is build output.
 
