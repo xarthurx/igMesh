@@ -91,6 +91,14 @@ Most components call [libigl](https://libigl.github.io/) functions in a native C
 - **Mesh Colours ~ Face**, **Mesh Closest Point Normal** and **Plane Coordinate Display** use only RhinoCommon.
 - **Random Points** and **Blue Noise Points** also accept Breps and planar closed curves. RhinoCommon converts them to meshes before the native library samples the points.
 
+## Vertex precision
+
+Rhino stores the vertices of many meshes in single precision, for example the meshes of **Mesh Brep**. igMesh computes with the stored coordinates. Far from the origin these coordinates are coarse: at a coordinate of 2000, their step is 0.00012. The results then contain the rounding of the vertices.
+
+Example: a sphere of radius 1 with 64 by 32 quads has its centre at (1000, 2000, 0). A rotation of 30 degrees about the vertical axis through its centre changes **Principal Curvature** (radius 2) by up to 0.018 and **HeatGeo Distance** by up to 0.00011. For the same sphere at the origin, these changes are below 0.00001. With double-precision vertices, they are below 1e-9 at the two positions.
+
+If a result is not smooth for a mesh far from the origin, move the mesh near the origin before the analysis.
+
 ## Changes from 0.6.5
 
 - **Mesh Info** reports the volume of the mesh. 0.6.5 always reported 10. If the mesh is not closed, consistently oriented and manifold, the volume and the centroid are undefined, with a warning.
