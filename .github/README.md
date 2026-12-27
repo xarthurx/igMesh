@@ -130,6 +130,11 @@ If a result is not smooth for a mesh far from the origin, move the mesh near the
 - **Principal Curvature:** the text of the input `radius` is correct now. The radius is the number of edge steps from the vertex, and a value below 2 counts as 2.
 - **Signed Distance:** the first call with the sign type 1 or 2 is faster: 120 to 150 ms in place of 750 ms for a mesh with 200,000 triangles. A call with 512 query points or more uses all processor cores for each sign type: 10,000 points take about 90 ms in place of 600 ms with the sign type 1. The results do not change.
 
+## Changes from 0.7.2
+
+- **Quads that Rhino cannot split:** Rhino's Triangulate does not split a quad face that has a repeated vertex, or a quad face whose opposite corners are at the same place. In 0.7.2, a component that needs triangles then gave the error "MeshFaces.Triangles cannot split quad faces; the caller must give triangles." and no result. Now a quad with a repeated vertex and three different vertices is used as one triangle. Each other quad of this type has no area and gives two triangles without area. The components handle these triangles as they handle each triangle without area. The component shows a warning with the number of these faces.
+- The results do not change for a mesh that gave a result in 0.7.2.
+
 ## Building from source
 
 Use the .NET 8 SDK, Python 3, CMake and a C++ compiler. Use vcpkg at the baseline in `native/vcpkg.json`.

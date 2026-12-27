@@ -233,6 +233,85 @@ def quad_grid():
     return gsp.make_mesh(vertices, faces)
 
 
+def unconverted_quad_warning(one_triangle, no_area):
+    """Return the warning of the mesh adapter for the quads that Rhino does not convert."""
+    count = one_triangle + no_area
+    if count == 1:
+        text = (
+            "Rhino cannot split 1 quad face of the mesh into triangles: the face has a repeated "
+            "vertex, or its opposite corners are at the same place."
+        )
+    else:
+        text = (
+            f"Rhino cannot split {count} quad faces of the mesh into triangles: each face has a "
+            "repeated vertex, or its opposite corners are at the same place."
+        )
+    if one_triangle == 1:
+        text += " 1 face has three different vertices and is used as one triangle."
+    elif one_triangle > 1:
+        text += (
+            f" {one_triangle} faces have three different vertices, and each is used as one triangle."
+        )
+    if no_area == 1:
+        text += " 1 face has no area, and its triangles have no area."
+    elif no_area > 1:
+        text += f" {no_area} faces have no area, and their triangles have no area."
+    return text
+
+
+def unconverted_quad_meshes():
+    """Return quad_grid() meshes in which Rhino does not convert one face to triangles.
+
+    Each item is (label, mesh, quads that count as one triangle, quads without area).
+    """
+    cells = 4
+    side = cells + 1
+    vertices = [
+        (float(i), float(j), 0.15 * i * j)
+        for j in range(side)
+        for i in range(side)
+    ]
+    faces = []
+    for j in range(cells):
+        for i in range(cells):
+            a = j * side + i
+            faces.append((a, a + 1, a + side + 1, a + side))
+    target = 5
+    a, b, c, d = faces[target]
+    patterns = [
+        ('a a c d', (a, a, c, d), 1, 0),
+        ('a b b d', (a, b, b, d), 1, 0),
+        ('a b c a', (a, b, c, a), 1, 0),
+        ('a b a d', (a, b, a, d), 0, 1),
+        ('a b c b', (a, b, c, b), 0, 1),
+        ('a a a d', (a, a, a, d), 0, 1),
+        ('a b b a', (a, b, b, a), 0, 1),
+        ('a b a b', (a, b, a, b), 0, 1),
+    ]
+    meshes = []
+    for name, face, one_triangle, no_area in patterns:
+        changed = list(faces)
+        changed[target] = face
+        meshes.append(
+            ('quad grid with the face ' + name, gsp.make_mesh(vertices, changed), one_triangle, no_area)
+        )
+    # Four different indices: a and c are at one place, and b and d are at one other place.
+    moved = list(vertices)
+    moved[c] = vertices[a]
+    moved[d] = vertices[b]
+    meshes.append(
+        ('quad grid with a face whose opposite corners are at one place', gsp.make_mesh(moved, faces), 0, 1)
+    )
+    # The four corners of one face are at one place. Rhino converts each of its four
+    # neighbours to one triangle, because each of them then has an edge of length 0.
+    moved = list(vertices)
+    moved[b] = moved[c] = moved[d] = vertices[a]
+    meshes.append(
+        ('quad grid with a face whose four corners are at one place', gsp.make_mesh(moved, faces), 0, 1)
+    )
+    return meshes
+
+
 def canonical_number(value):
     number = float(value)
     return ("float", "nan") if math.isnan(number) else number
@@ -1340,16 +1419,42 @@ def main():
 
     def test_triangle_mode_quad_parity():
         geometry = Rhino.Geometry
+        # Each item is (label, mesh, the warning for the quads that Rhino does not convert).
         meshes = [
-            ('warped 4 by 4 quad grid', quad_grid()),
+            ('warped 4 by 4 quad grid', quad_grid(), None),
             (
                 'Rhino sphere mesh',
                 geometry.Mesh.CreateFromSphere(
                     geometry.Sphere(geometry.Point3d.Origin, 1.0), 8, 4
                 ),
+                None,
             ),
         ]
+        for mesh_label, mesh, one_triangle, no_area in unconverted_quad_meshes():
+            meshes.append((mesh_label, mesh, unconverted_quad_warning(one_triangle, no_area)))
         queries = [geometry.Point3d(0.2, 0.3, 1.0), geometry.Point3d(2.0, 2.0, 2.0)]
+
+        # The sampling components reject each mesh that Rhino finds invalid, before the
+        # native call. A mesh with a quad that Rhino does not convert is invalid for Rhino.
+        rejects_invalid_mesh = {
+            'RandomPointsComponent':
+                'Failed to convert input geometry to mesh or resulting mesh is invalid.',
+            'BlueNoisePointsComponent':
+                'Failed to convert input geometry to mesh or resulting mesh is invalid.',
+            'IGM_random_points':
+                'Failed to convert input geometry to a mesh or the resulting mesh is invalid.',
+        }
+
+        def native_warnings(solved, adapter_warning, label):
+            """Return the warnings without the warning of the mesh adapter, which must be there."""
+            warnings = list(solved.warnings)
+            if adapter_warning is None:
+                return warnings
+            gsp.expect(
+                adapter_warning in warnings,
+                label + ' omits the warning for the quads that Rhino does not convert: ' + repr(warnings),
+            )
+            return [warning for warning in warnings if warning != adapter_warning]
 
         def scalar_values(mesh):
             return [
@@ -1380,7 +1485,7 @@ def main():
             ('Vertex-Triangle Adjacency', 'IGM_vert_tri_adjacency', lambda m: [m], (), True),
         ]
 
-        for mesh_label, mesh in meshes:
+        for mesh_label, mesh, adapter_warning in meshes:
             face_count = mesh.Faces.Count
             quad_count = mesh.Faces.QuadCount
             triangles = gsp.triangulated_mesh(mesh)
@@ -1393,10 +1498,19 @@ def main():
 
             for component_label, component_type, make_inputs, face_outputs, has_remark in specs:
                 actual = plugin.solve(component_type, make_inputs(mesh))
-                expected = plugin.solve(component_type, make_inputs(triangles))
                 label = mesh_label + ' ' + component_label
+                if component_type in rejects_invalid_mesh and not mesh.IsValid:
+                    gsp.expect_equal(
+                        actual.errors,
+                        [rejects_invalid_mesh[component_type]],
+                        label + ' errors for a mesh that Rhino finds invalid',
+                    )
+                    continue
+                expected = plugin.solve(component_type, make_inputs(triangles))
                 gsp.expect_equal(actual.errors, expected.errors, label + ' errors')
-                gsp.expect_equal(actual.warnings, expected.warnings, label + ' warnings')
+                gsp.expect_equal(
+                    native_warnings(actual, adapter_warning, label), expected.warnings, label + ' warnings'
+                )
                 gsp.expect_equal(len(actual.outputs), len(expected.outputs), label + ' output count')
                 for output_index in range(len(actual.outputs)):
                     source_map = sources if output_index in face_outputs else None
@@ -1425,7 +1539,11 @@ def main():
             actual_info = plugin.solve('IGM_mesh_info', [mesh])
             expected_info = plugin.solve('IGM_mesh_info', [triangles])
             gsp.expect_equal(actual_info.errors, expected_info.errors, mesh_label + ' Mesh Info errors')
-            gsp.expect_equal(actual_info.warnings, expected_info.warnings, mesh_label + ' Mesh Info warnings')
+            gsp.expect_equal(
+                native_warnings(actual_info, adapter_warning, mesh_label + ' Mesh Info'),
+                expected_info.warnings,
+                mesh_label + ' Mesh Info warnings',
+            )
             expect_solution_output_equal(actual_info, expected_info, 0, mesh_label + ' Mesh Info vertices')
             expect_solution_output_equal(actual_info, expected_info, 2, mesh_label + ' Mesh Info centroid')
             expect_solution_output_equal(actual_info, expected_info, 3, mesh_label + ' Mesh Info volume')
@@ -1434,14 +1552,22 @@ def main():
             gsp.expect_equal(len(actual_faces), face_count, mesh_label + ' Mesh Info input face count')
 
         with tempfile.TemporaryDirectory(prefix='igmesh-quad-write-') as folder:
-            for mesh_label, mesh in meshes:
+            for mesh_label, mesh, adapter_warning in meshes:
                 triangles = gsp.triangulated_mesh(mesh)
                 mesh_path = os.path.join(folder, mesh_label.replace(' ', '-') + '-mesh.obj')
                 triangle_path = os.path.join(folder, mesh_label.replace(' ', '-') + '-triangles.obj')
                 actual = plugin.solve('IGM_write_triangle_mesh', [mesh, mesh_path, True])
                 expected = plugin.solve('IGM_write_triangle_mesh', [triangles, triangle_path, True])
-                actual.expect_no_messages()
-                expected.expect_no_messages()
+                gsp.expect_equal(actual.errors, [], mesh_label + ' Save TriMesh errors')
+                gsp.expect_equal(expected.errors, [], mesh_label + ' Save TriMesh errors for triangles')
+                gsp.expect_equal(
+                    native_warnings(actual, adapter_warning, mesh_label + ' Save TriMesh'),
+                    expected.warnings,
+                    mesh_label + ' Save TriMesh warnings',
+                )
+                if adapter_warning is None:
+                    actual.expect_no_messages()
+                    expected.expect_no_messages()
                 expect_solution_output_equal(actual, expected, 0, mesh_label + ' Save TriMesh output')
                 with open(mesh_path, 'rb') as stream:
                     mesh_bytes = stream.read()

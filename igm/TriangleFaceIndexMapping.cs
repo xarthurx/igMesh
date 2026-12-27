@@ -8,7 +8,10 @@ namespace igm;
 
 internal static class TriangleFaceIndexMapping {
   internal static int[] ToInputFaceIndices(Mesh mesh, int[] triangleFaceIndices) {
-    if (mesh.Faces.QuadCount == 0) return triangleFaceIndices;
+    // Rhino does not count a face with a repeated vertex index as a quad or as a triangle,
+    // and such a face can get a second triangle row. Thus the triangle rows are the input
+    // faces only if Rhino counts each face as a triangle.
+    if (mesh.Faces.TriangleCount == mesh.Faces.Count) return triangleFaceIndices;
 
     int[] sourceFaces = mesh.TriangleSourceFaces();
     var inputFaceIndices = new int[triangleFaceIndices.Length];

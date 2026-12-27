@@ -1,11 +1,11 @@
 {
-  "core_version": "2.3.0",
+  "core_version": "2.3.1",
   "files": {
-    "AGENTS.md": "8752f6f6fb1e3863e2bb6036f82fc2f9403e6c76da5290af2564bfd7ff9a9c12",
+    "AGENTS.md": "8eb5314aabcb66b2d620e5b1b4847dac98d2c7d0c5d9b00aad4a085f745fb716",
     "LICENSE": "d9700c0a2e5e91fb7455112a216b8b46fea8d2cb4df1d7763e3f27d11eb02415",
     "SPEC.md": "ccd7008eeeae8c6ce2681f9e34c72ba615d9e870ac11483bc52314f8291457b1",
-    "UPGRADING.md": "ca7fe27abe1ea4a72bf4762f42954db448acbbe34675f898fde9740bf8a53616",
-    "VERSION": "a42caf4a54bbbe27aa45b6efbc6356c5e299b19763e728b6cdb7201b02ebbe36",
+    "UPGRADING.md": "93c61d064ddd5caf95bca9d10d1d7af5eff212a761f47d2bd75ae20caf0fd6ae",
+    "VERSION": "ad8650bc9057d9dfd809961b69dbad640c288d809fa44437d44d83d3b118c821",
     "cpp/cmake/CheckExports.cmake": "9e47d80ec4df498b3f7c6de50c117f23697830ddf13c9b0f6f1315acae72b63b",
     "cpp/cmake/GspNative.cmake": "7b2ff35402faa8fd1d42c87e77ffc7f57f3b275a87abbd9017b819965e8644a4",
     "cpp/include/gsp/cache.h": "f9bd022eaee127e557bdc05ced7dbb41cffe86a7e7a6cdba37fd20ef5419e65b",
@@ -24,10 +24,10 @@
     "cs/Gsp/CallWarningContext.cs": "8a2cc3716a1b224390d3807c8a80844de6fe4cb78652a077493d5c26a6e81c6f",
     "cs/Gsp/DType.cs": "a4c12b7709f9f7b54aad126457f500fc667721c8aaf7f8b714db7c57e1b8d492",
     "cs/Gsp/GspException.cs": "de567c6f9f574b058d9cfec6bd4d34d5f46ed1c4f68d6c578452249abd5cdf76",
-    "cs/Gsp/MeshFacePacking.cs": "d1bed4e49043e33f6b58e8dbe459cdd402a3b1faf5e86af94175c7d7ff32be6d",
+    "cs/Gsp/MeshFacePacking.cs": "9398b1c21bbd96dd0afcb5dcf8d2a5b4330641f3d3ee7cef0fd17e7a949c784d",
     "cs/Gsp/Native.cs": "3c85c4f4cb6a44b5e6947a929311e7da880e4c4350f1225f18130de57c433e1e",
     "cs/Gsp/NativeLoader.cs": "d557c00cf27bbb453bd0ed9f4922f3768da2fea5d787c94cbd55621f7e465359",
-    "cs/Rhino/BundleRhinoExtensions.cs": "0fefd5c17486657dd5f56a56bed38f1e35b370202462a6fc92531d16648873b2",
+    "cs/Rhino/BundleRhinoExtensions.cs": "e3be7a75f38ae4c5c92fefd93efd75f87f37ef18cfa78f777d21ab8b1d0d7414",
     "cs/Testing/BundleComparer.cs": "1451ebd50dd020fc65b7fd54146dadf72d37e1967b4ac069c88fea15ec4fd928",
     "cs/Testing/CallTrace.cs": "fd83579820c352e2d2a6bd0175cec5aed62e4f42eadb4e9d2aab03ac4b825675",
     "cs/Testing/CallWorker.cs": "809e97f05eb77dc0d036a8d8c8a56068f58840297de75cb6f5817d64c5743323",
@@ -42,6 +42,6 @@
     "tools/gsp.py": "3816063d0e8322f9fef2b5d0d0c28f03294667e0451b6b0d557e19b3a569c220",
     "tools/gsp_csharp.py": "3cbab649f21db866d1b9da84b01186238ec9290027e0a0f9c7d55597acaac6a7",
     "tools/gsp_rhino.py": "e7c3c941073be4746c2a9cdf95aefe46cdb7db40b6c581e1ecb93e0674ba703f",
-    "tools/rhino_harness.py": "51cea6f2e0d486ac8d379dd41fd31f739cc484dfbf89196bf278f783fad5dd91"
+    "tools/rhino_harness.py": "57ff155e8ba9cc8670afbadb83cf0d81cb9a7188af13bf236311ffcaa3982d9f"
   }
 }

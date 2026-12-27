@@ -4,6 +4,57 @@
 old core and the new core. Each section is a procedure. Do the steps in the
 given sequence.
 
+## 2.3.1
+
+`AddMesh(mesh, prefix, MeshFaces.Triangles)` now gives triangle rows when Rhino
+does not convert a quad. Core 2.3.0 gave the error text
+`MeshFaces.Triangles cannot split quad faces; the caller must give triangles.`
+A mesh that worked with core 2.3.0 keeps its rows.
+
+If input face `f` stays a quad row `(a, b, c, d)` after Rhino conversion, use
+one triangle `(b, c, d)` when `a == b`, `(c, d, a)` when `b == c`, or
+`(a, b, c)` when `d == a`, if the face has exactly three different indices.
+For any other unconverted quad, if `b == d` and `a != c`, use `(a, b, d)` and
+`(b, c, d)`. In all other cases, use `(a, b, c)` and `(a, c, d)`. Keep the
+first row at the input face index. Append second rows after all first rows, in
+input face order. The equal-diagonal rule from core 2.3.0 applies only to quads
+that Rhino split.
+
+In triangle mode, `AddMesh` reports one warning when Rhino leaves one or more
+quad rows unconverted. Let `N` be the number of unconverted quads, `K` the
+number that gives one row, and `M` the number that gives two rows. `N = K + M`.
+The warning uses one to three sentences. Its first sentence is:
+
+- `Rhino cannot split 1 quad face of the mesh into triangles: the face has a repeated vertex, or its opposite corners are at the same place.` when `N = 1`.
+- `Rhino cannot split {N} quad faces of the mesh into triangles: each face has a repeated vertex, or its opposite corners are at the same place.` when `N > 1`.
+
+Add this sentence only when `K > 0`:
+
+- `1 face has three different vertices and is used as one triangle.` when `K = 1`.
+- `{K} faces have three different vertices, and each is used as one triangle.` when `K > 1`.
+
+Add this sentence only when `M > 0`:
+
+- `1 face has no area, and its triangles have no area.` when `M = 1`.
+- `{M} faces have no area, and their triangles have no area.` when `M > 1`.
+
+After `gsp.py update` copies core 2.3.1, follow these steps.
+
+1. Find each function that declares `.triangles()`. A function can now receive
+   a row with a repeated index from a quad. It could already receive a repeated
+   index from a triangle face, such as `(a, a, c)`. Replace any test that
+   expects the old error with row and source-map expectations.
+2. Call `mesh.TriangleSourceFaces()` without a `mesh.Faces.QuadCount`
+   condition. This method returns the identity map when the mesh has no quad
+   row.
+3. Compare triangle rows with `gsp.triangulated_mesh(mesh)`. Compare source
+   face indices with `gsp.triangle_source_faces(mesh)`.
+4. If a test compares the warnings from the original quad mesh with the
+   warnings from `gsp.triangulated_mesh(mesh)`, add the `AddMesh` warning to
+   the expected warnings when Rhino leaves one or more quad rows unconverted.
+   The harness helper does not report this warning.
+5. Run `python3 core/tools/gsp.py check`. Then run the Rhino test.
+
 ## 2.3.0
 
 `AddMesh(mesh, prefix, MeshFaces.Triangles)` splits a quad along a-c if its

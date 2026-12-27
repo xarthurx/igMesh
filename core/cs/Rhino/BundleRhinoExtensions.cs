@@ -112,9 +112,11 @@ internal static class BundleRhinoExtensions {
 
   // Adds a mesh as the arrays "V" and "F". If the prefix is not empty, the names are
   // "<prefix>.V" and "<prefix>.F". The vertices keep double precision. This method does not
-  // change the mesh. In triangle mode, a mesh with quads gets the rows that Rhino gives for a
-  // duplicate after ConvertQuadsToTriangles(), with one exception: a quad whose two diagonals
-  // have the same length within the tolerance is split along a-c.
+  // change the mesh. In triangle mode, a quad row triggers a duplicate and
+  // ConvertQuadsToTriangles(). If Rhino splits a quad with equal diagonals, use a-c. If Rhino
+  // leaves a quad row, use one triangle if three indices are different and the equal pair is
+  // adjacent. Otherwise, split along b-d when b == d and a != c, or along a-c in all other
+  // cases. Report a warning for one or more unconverted quad rows.
   public static Bundle AddMesh(this Bundle bundle,
                                Mesh mesh,
                                string prefix = "",
@@ -122,44 +124,48 @@ internal static class BundleRhinoExtensions {
     ArgumentNullException.ThrowIfNull(mesh);
     // One call into Rhino gives all faces, 4 indices each, with D == C for a triangle. A read
     // of each face is one call into native code: 200,000 calls for a mesh with 200,000 faces.
-    bool converted = faces == MeshFaces.Triangles && mesh.Faces.QuadCount > 0;
     Point3d[] points = mesh.Vertices.ToPoint3dArray();
-    int[] rows;
-    if (converted) {
-      int[] inputFaces = mesh.Faces.ToIntArray(false);
-      rows = TriangulatedRows(mesh);
+    int[] inputFaces = mesh.Faces.ToIntArray(false);
+    int[] rows = inputFaces;
+    if (faces == MeshFaces.Triangles && HasQuadRows(mesh, inputFaces)) {
+      int[] convertedRows = TriangulatedRows(mesh);
       try {
         MeshFacePacking.ReplaceTiedQuadRows(
             inputFaces,
-            rows,
+            convertedRows,
             PointCoordinates(points),
             mesh.Vertices.UseDoublePrecisionVertices);
+        rows = convertedRows;
+        // Rhino converts each quad of most meshes. Its rows are then the result, and the
+        // mesh pays only for this scan.
+        if (MeshFacePacking.HasQuadRows(convertedRows)) {
+          TriangleFaceRows completed = MeshFacePacking.CompleteTriangleRows(inputFaces, convertedRows);
+          rows = completed.Rows;
+          if (completed.UnconvertedQuads.TotalCount > 0) {
+            CallWarningContext.Report(new[] {
+              MeshFacePacking.FormatUnconvertedQuadWarning(completed.UnconvertedQuads),
+            });
+          }
+        }
       } catch (ArgumentException error) {
         throw new GspException(GspStatus.InternalError, error.Message);
       }
-    } else {
-      rows = mesh.Faces.ToIntArray(false);
     }
     int cols;
-    int[] indices = converted || rows.Length == 4 * mesh.Faces.Count
-        ? MeshFacePacking.PackQuadRows(rows, faces, out cols)
-        : MeshFacePacking.PackFaces(
-            mesh.Faces,
-            static face => new MeshFaceIndices(face.A, face.B, face.C, face.D),
-            faces,
-            out cols);
+    int[] indices = MeshFacePacking.PackQuadRows(rows, faces, out cols);
     return bundle.AddPoints(MeshName(prefix, "V"), points)
         .Add(MeshName(prefix, "F"), indices, indices.Length / cols, cols);
   }
 
-  // Returns the input face for each row that AddMesh writes in triangle mode. With no quads,
-  // the triangle rows keep the input face indices. Rhino appends a row for each quad that it
-  // converts to two triangles, after the input faces and in quad order. A degenerate quad can
-  // keep one triangle and have no appended row.
+  // Returns the input face for each row that AddMesh writes in triangle mode. With no quad row,
+  // the triangle rows keep the input face indices. Rhino appends rows for split quads. The
+  // adapter also adds rows for quads that Rhino leaves unconverted.
   public static int[] TriangleSourceFaces(this Mesh mesh) {
     ArgumentNullException.ThrowIfNull(mesh);
     int faceCount = mesh.Faces.Count;
-    if (mesh.Faces.QuadCount == 0) {
+    // A mesh of valid triangles needs no read of its faces.
+    int[]? inputFaces = mesh.Faces.TriangleCount == faceCount ? null : mesh.Faces.ToIntArray(false);
+    if (inputFaces == null || !MeshFacePacking.HasQuadRows(inputFaces)) {
       int[] identity = new int[faceCount];
       for (int face = 0; face < faceCount; face++) {
         identity[face] = face;
@@ -167,10 +173,12 @@ internal static class BundleRhinoExtensions {
       return identity;
     }
 
-    int[] inputFaces = mesh.Faces.ToIntArray(false);
-    int[] rows = TriangulatedRows(mesh);
     try {
-      return MeshFacePacking.MapTriangleRowsToSourceFaces(inputFaces, rows);
+      int[] convertedRows = TriangulatedRows(mesh);
+      // Without an unconverted quad, the map of Rhino's rows is the result.
+      return MeshFacePacking.HasQuadRows(convertedRows)
+          ? MeshFacePacking.CompleteTriangleRows(inputFaces, convertedRows).SourceFaces
+          : MeshFacePacking.MapTriangleRowsToSourceFaces(inputFaces, convertedRows);
     } catch (ArgumentException error) {
       throw new GspException(GspStatus.InternalError, error.Message);
     }
@@ -244,6 +252,13 @@ internal static class BundleRhinoExtensions {
   // Returns the name of a mesh array: "V" or "F", or "<prefix>.V" or "<prefix>.F".
   private static string MeshName(string prefix, string name) {
     return string.IsNullOrEmpty(prefix) ? name : prefix + "." + name;
+  }
+
+  // Returns whether a face row of the mesh is a quad row (c != d). Rhino counts only valid
+  // faces in TriangleCount, and it does not count a face with a repeated index. Thus a mesh
+  // whose faces are all triangles of Rhino has no quad row, and it needs no scan of the rows.
+  private static bool HasQuadRows(Mesh mesh, int[] inputFaces) {
+    return mesh.Faces.TriangleCount != mesh.Faces.Count && MeshFacePacking.HasQuadRows(inputFaces);
   }
 
   private static int[] TriangulatedRows(Mesh mesh) {

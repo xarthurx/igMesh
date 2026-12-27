@@ -77,24 +77,45 @@ repository and then run `gsp.py update`.
     declare `.rows_of()`. If its layout prevents this declaration, change the
     layout. For triangle corner normals, use `corner0`, `corner1` and
     `corner2`, each with `.rows_of("F")`. If a function needs triangles,
-    declare `.triangles()`. If the mesh has quads, `AddMesh` writes the rows
-    from a duplicate after `Faces.ConvertQuadsToTriangles()`. Rhino splits a
-    quad (a, b, c, d) along its shorter diagonal. One exception applies: if
-    the two diagonals have the same length within a tolerance, `AddMesh`
-    splits the quad along a-c. The quads of a sphere, a cylinder or a regular
-    grid have equal diagonals. For such a quad, rounding selects the diagonal
-    that Rhino finds shorter, and the split changes when the mesh moves. The
-    diagonal lengths `p` and `q` are equal if
+    declare `.triangles()`. A face row has four indices. A triangle row has
+    `c == d`. A quad row has `c != d`. If the mesh has a quad row, `AddMesh`
+    converts a duplicate with `Faces.ConvertQuadsToTriangles()`. Rhino splits
+    a quad (a, b, c, d) along its shorter diagonal. If the two diagonals have
+    the same length within a tolerance, `AddMesh` splits the quad along a-c.
+    The quads of a sphere, a cylinder or a regular grid have equal diagonals.
+    For such a quad, rounding selects the diagonal that Rhino finds shorter,
+    and the split changes when the mesh moves.
+    The diagonal lengths `p` and `q` are equal if
     `abs(p - q) < max(1e-6 * max(p, q), 4 * step)`. `step` is `m * 2^-52` for
     double-precision vertices and `m * 2^-23` for single-precision vertices.
-    `m` is the largest absolute coordinate of the four vertices. A quad with
-    a diagonal of length 0 keeps the rows of Rhino. The first triangle keeps
-    the input face index, and the second triangle is appended after the last
-    input face. A degenerate quad that Rhino keeps as one triangle has no
-    appended row. Use `TriangleSourceFaces` to map each triangle row to its
-    input face. An output with `.rows_of("F")` has one row for each triangle
-    passed to the function. With no quad, `AddMesh` keeps the existing face
-    rows.
+    `m` is the largest absolute coordinate of the four vertices. A diagonal
+    with length 0 does not count as a tie: the quad keeps the rows of Rhino.
+    A degenerate quad that Rhino converts to one triangle has no appended
+    row. If Rhino leaves row `f` as a quad row, use the input face
+    `(a, b, c, d)`. If it has exactly three different
+    indices and an equal adjacent pair, use one triangle: `(b, c, d)` for
+    `a == b`, `(c, d, a)` for `b == c`, or `(a, b, c)` for `d == a`. In all
+    other cases, if `b == d` and `a != c`, use `(a, b, d)` and `(b, c, d)`.
+    Otherwise, use `(a, b, c)` and `(a, c, d)`. Keep the first row of each
+    input face at row `f`. Append all second rows after the first rows, in
+    input face order. Merge Rhino's appended rows and the rows from this rule
+    in that order. Apply the equal-diagonal rule only to a quad that Rhino
+    split. Use `TriangleSourceFaces` to map each triangle row to its input
+    face. An output with `.rows_of("F")` has one row for each triangle row
+    that the function receives. With no quad row, `AddMesh` keeps the
+    existing face rows and `TriangleSourceFaces` returns the identity map. In triangle mode,
+    `AddMesh` reports one warning through `CallWarningContext.Report` if one
+    or more quad rows stay unconverted. Let `N` be the total, `K` the count
+    that gives one row, and `M` the count that gives two rows. Then `N = K + M`.
+    Sentence 1 reports `N`. Add sentence 2 only when `K > 0`, and sentence 3
+    only when `M > 0`. The warning text is:
+
+    - For `N = 1`: `Rhino cannot split 1 quad face of the mesh into triangles: the face has a repeated vertex, or its opposite corners are at the same place.`
+    - For `N > 1`: `Rhino cannot split {N} quad faces of the mesh into triangles: each face has a repeated vertex, or its opposite corners are at the same place.`
+    - For `K = 1`: `1 face has three different vertices and is used as one triangle.`
+    - For `K > 1`: `{K} faces have three different vertices, and each is used as one triangle.`
+    - For `M = 1`: `1 face has no area, and its triangles have no area.`
+    - For `M > 1`: `{M} faces have no area, and their triangles have no area.`
 13. Add `.any_value()` to an input only if NaN or infinity has meaning for the
     function, such as a missing scalar. Do not add it to a mesh or to points to
     handle invalid geometry. The core rejects non-finite values with a message
@@ -275,13 +296,14 @@ The generated methods use these C# types and bundle operations:
 | Other array with one column count | `T[]`; `Add(name, data, rows, columns)` | `T[]`; `Get<T>s(name, columns)` |
 | Other array with several or any column counts | `T[]` and an `int` column count; `Add(name, data, rows, columns)` | `T[]` and an `int` column property; `Get<T>s(name)` and `Cols(name)` |
 
-For `MeshFaces.Triangles`, a mesh with quads uses Rhino's
+For `MeshFaces.Triangles`, a mesh with a quad row uses Rhino's
 `ConvertQuadsToTriangles()` rows from a duplicate. A split quad whose
-diagonals are equal within the tolerance of rule 12 gets the a-c rows.
-`TriangleSourceFaces` returns the input face index for each triangle row. The
-method keeps row indices below the input face count and maps each appended row
-to its quad. Rhino does not append a row for a degenerate quad that stays one
-triangle.
+diagonals are equal within the tolerance of rule 12 gets the a-c rows. If a
+row stays a quad row after conversion, apply rule 12 to that input face.
+`TriangleSourceFaces` returns the input face index for each triangle row.
+Keep the first row of each input face at its face index. Put second rows after
+all first rows, in input face order. With no quad row, do not convert a
+duplicate and return the identity source map.
 
 For an array with one column count, the method infers rows from the array
 length. It throws `ArgumentException` if the length is not a multiple of the

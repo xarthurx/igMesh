@@ -110,7 +110,7 @@ def _is_second_triangle_of_quad(input_faces, quad_face, triangle_rows, appended_
 
 
 def _triangle_source_faces(input_faces, triangle_rows):
-    """Map converted triangle rows to input faces from Rhino's row order."""
+    """Map the rows that Rhino appended to input faces."""
     if len(input_faces) % 4 or len(triangle_rows) % 4:
         raise AssertionError("mesh face arrays must have four values per row")
     face_count = len(input_faces) // 4
@@ -125,6 +125,9 @@ def _triangle_source_faces(input_faces, triangle_rows):
             break
         if input_faces[4 * face + 2] == input_faces[4 * face + 3]:
             continue
+        first = 4 * face
+        if triangle_rows[first + 2] != triangle_rows[first + 3]:
+            continue
         if _is_second_triangle_of_quad(
             input_faces, face, triangle_rows, appended_face
         ):
@@ -135,6 +138,91 @@ def _triangle_source_faces(input_faces, triangle_rows):
             f"could not map appended triangle row {appended_face} to an input quad face"
         )
     return sources
+
+
+def _single_triangle_of_unconverted_quad(face):
+    """Return whether an unconverted quad has one adjacent repeated index pair."""
+    a, b, c, d = face
+    return len({a, b, c, d}) == 3 and (a == b or b == c or d == a)
+
+
+def _complete_triangle_rows(input_faces, converted_rows):
+    """Return triangle rows and their input faces after Rhino conversion."""
+    converted_sources = _triangle_source_faces(input_faces, converted_rows)
+    face_count = len(input_faces) // 4
+    converted_count = len(converted_rows) // 4
+    second_rows_by_face = {}
+    for row in range(face_count, converted_count):
+        face = converted_sources[row]
+        if face in second_rows_by_face:
+            raise AssertionError(
+                f"input face {face} has more than one appended triangle row"
+            )
+        second_rows_by_face[face] = row
+
+    split_unconverted = {}
+    appended_count = converted_count - face_count
+    for face in range(face_count):
+        input_face = input_faces[4 * face : 4 * face + 4]
+        first = converted_rows[4 * face : 4 * face + 4]
+        input_quad = input_face[2] != input_face[3]
+        converted_quad_row = first[2] != first[3]
+        if not input_quad:
+            if converted_quad_row:
+                raise AssertionError(
+                    f"Rhino left a quad row for input triangle face {face}"
+                )
+            continue
+        if not converted_quad_row:
+            continue
+        if _single_triangle_of_unconverted_quad(input_face):
+            continue
+        _, b, c, d = input_face
+        split_unconverted[face] = "bd" if b == d and input_face[0] != c else "ac"
+        appended_count += 1
+
+    rows = []
+    sources = list(range(face_count)) + [0] * appended_count
+    for face in range(face_count):
+        input_face = input_faces[4 * face : 4 * face + 4]
+        converted = converted_rows[4 * face : 4 * face + 4]
+        if converted[2] == converted[3]:
+            rows.extend(converted)
+        elif _single_triangle_of_unconverted_quad(input_face):
+            a, b, c, d = input_face
+            if a == b:
+                triangle = [b, c, d]
+            elif b == c:
+                triangle = [c, d, a]
+            else:
+                triangle = [a, b, c]
+            rows.extend(triangle + [triangle[2]])
+        else:
+            a, b, c, d = input_face
+            if b == d and a != c:
+                rows.extend([a, b, d, d])
+            else:
+                rows.extend([a, b, c, c])
+
+    next_row = face_count
+    for face in range(face_count):
+        if face in split_unconverted:
+            input_face = input_faces[4 * face : 4 * face + 4]
+            a, b, c, d = input_face
+            if split_unconverted[face] == "bd":
+                rows.extend([b, c, d, d])
+            else:
+                rows.extend([a, c, d, d])
+            sources[next_row] = face
+            next_row += 1
+        elif face in second_rows_by_face:
+            row = second_rows_by_face[face]
+            rows.extend(converted_rows[4 * row : 4 * row + 4])
+            sources[next_row] = face
+            next_row += 1
+    if next_row != len(sources):
+        raise AssertionError("the completed rows do not match their source map")
+    return rows, sources
 
 
 def _converted_triangle_rows(mesh):
@@ -183,21 +271,23 @@ def triangulated_mesh(mesh):
     """Return a new triangle mesh with the rows that a `.triangles()` function receives.
 
     The new mesh has the vertices of `mesh` at the same indices and in the same precision.
-    Face i is row i. The rows are the rows of Rhino's ConvertQuadsToTriangles() on a
-    duplicate, and a quad with equal diagonals has the a-c rows (rule 12 of core/AGENTS.md).
-    This function is a second implementation of the rule. It does not call the C# adapter.
+    Face i is row i. The rows start with Rhino's ConvertQuadsToTriangles() result. This
+    function adds rows for quads that Rhino leaves unconverted and applies rule 12 of
+    core/AGENTS.md. It does not call the C# adapter.
     """
-    input_faces, triangle_rows, sources = _converted_triangle_rows(mesh)
+    input_faces, triangle_rows, rhino_sources = _converted_triangle_rows(mesh)
     points = mesh.Vertices.ToPoint3dArray()
     face_count = len(input_faces) // 4
     double_precision = bool(mesh.Vertices.UseDoublePrecisionVertices)
-    for row in range(face_count, len(sources)):
-        offset = 4 * sources[row]
+    for row in range(face_count, len(rhino_sources)):
+        offset = 4 * rhino_sources[row]
         a, b, c, d = input_faces[offset : offset + 4]
         if not _equal_diagonals(points, a, b, c, d, double_precision):
             continue
-        triangle_rows[4 * sources[row] : 4 * sources[row] + 4] = [a, b, c, c]
+        triangle_rows[4 * rhino_sources[row] : 4 * rhino_sources[row] + 4] = [a, b, c, c]
         triangle_rows[4 * row : 4 * row + 4] = [a, c, d, d]
+
+    triangle_rows, _ = _complete_triangle_rows(input_faces, triangle_rows)
 
     result = Rhino.Geometry.Mesh()
     result.Vertices.UseDoublePrecisionVertices = double_precision
@@ -213,7 +303,7 @@ def triangulated_mesh(mesh):
 def triangle_source_faces(mesh):
     """Return the index of the input face for each row of triangulated_mesh(mesh)."""
     input_faces, triangle_rows, _ = _converted_triangle_rows(mesh)
-    return _triangle_source_faces(input_faces, triangle_rows)
+    return _complete_triangle_rows(input_faces, triangle_rows)[1]
 
 
 def _managed_assembly_name(path):

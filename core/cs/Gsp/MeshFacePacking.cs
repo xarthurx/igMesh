@@ -33,17 +33,36 @@ internal readonly struct MeshFaceIndices {
   public int D { get; }
 }
 
+internal readonly record struct UnconvertedQuadCounts(int OneRowCount, int TwoRowCount) {
+  public int TotalCount => OneRowCount + TwoRowCount;
+}
+
+internal readonly struct TriangleFaceRows {
+  public TriangleFaceRows(int[] rows,
+                          int[] sourceFaces,
+                          UnconvertedQuadCounts unconvertedQuads) {
+    Rows = rows;
+    SourceFaces = sourceFaces;
+    UnconvertedQuads = unconvertedQuads;
+  }
+
+  public int[] Rows { get; }
+  // Source face index for each triangle row.
+  public int[] SourceFaces { get; }
+  public UnconvertedQuadCounts UnconvertedQuads { get; }
+}
+
 internal static class MeshFacePacking {
   private const double DoublePrecisionStep = 1.0 / 4503599627370496.0;
   private const double SinglePrecisionStep = 1.0 / 8388608.0;
 
   // Maps each converted triangle row to its input face. Rhino keeps the first row of each
-  // input face and appends the second row of each split quad after all input faces, in the
-  // sequence of the quads. A split quad (a, b, c, d) has the rows (a, b, c) and (a, c, d), or
-  // the rows (a, b, d) and (b, c, d). No other pattern is a split quad: Rhino 8 gave these
-  // two patterns for each of 5219 split quads of random meshes. A test of the vertex sets
-  // only (core 2.2.0) gave an appended row to a degenerate quad that shares three vertices
-  // with the next split quad.
+  // input face. It appends the second row of each split quad after all input faces, in quad
+  // sequence. A split quad (a, b, c, d) has rows (a, b, c) and (a, c, d), or rows (a, b, d)
+  // and (b, c, d). Rhino 8 gave only these patterns for each of 5219 split quads of random
+  // meshes. A test of the vertex sets only (core 2.2.0) gave an appended row to a degenerate
+  // quad that shares three vertices with the next split quad. A quad row that stays at its
+  // input index has no appended row.
   internal static int[] MapTriangleRowsToSourceFaces(int[] inputFaces, int[] triangleRows) {
     ArgumentNullException.ThrowIfNull(inputFaces);
     ArgumentNullException.ThrowIfNull(triangleRows);
@@ -71,6 +90,10 @@ internal static class MeshFacePacking {
       if (inputFaces[input + 2] == inputFaces[input + 3]) {
         continue;
       }
+      int first = 4 * face;
+      if (triangleRows[first + 2] != triangleRows[first + 3]) {
+        continue;
+      }
       if (IsSecondTriangleOfQuad(inputFaces, face, triangleRows, appendedFace)) {
         sources[appendedFace] = face;
         appendedFace++;
@@ -82,6 +105,192 @@ internal static class MeshFacePacking {
           $"could not map appended triangle row {appendedFace} to an input quad face.");
     }
     return sources;
+  }
+
+  // Returns triangle rows and a source face for each row. Rhino appends rows for quads that
+  // it splits. This method also splits a quad row that Rhino leaves at its input index.
+  internal static TriangleFaceRows CompleteTriangleRows(int[] inputFaces, int[] convertedRows) {
+    ArgumentNullException.ThrowIfNull(inputFaces);
+    ArgumentNullException.ThrowIfNull(convertedRows);
+    int[] convertedSources = MapTriangleRowsToSourceFaces(inputFaces, convertedRows);
+    int faceCount = inputFaces.Length / 4;
+    int convertedCount = convertedRows.Length / 4;
+    int[] secondRowsByFace = new int[faceCount];
+    Array.Fill(secondRowsByFace, -1);
+    for (int row = faceCount; row < convertedCount; row++) {
+      int face = convertedSources[row];
+      if (secondRowsByFace[face] >= 0) {
+        throw new ArgumentException($"input face {face} has more than one appended triangle row.");
+      }
+      secondRowsByFace[face] = row;
+    }
+
+    bool[] splitUnconverted = new bool[faceCount];
+    int appendedCount = convertedCount - faceCount;
+    for (int face = 0; face < faceCount; face++) {
+      int input = 4 * face;
+      int first = 4 * face;
+      bool inputQuad = inputFaces[input + 2] != inputFaces[input + 3];
+      bool convertedQuadRow = convertedRows[first + 2] != convertedRows[first + 3];
+      if (!inputQuad) {
+        if (convertedQuadRow) {
+          throw new ArgumentException($"Rhino left a quad row for input triangle face {face}.");
+        }
+        continue;
+      }
+      if (!convertedQuadRow) {
+        continue;
+      }
+      if (IsSingleTriangleOfUnconvertedQuad(inputFaces, face)) {
+        continue;
+      }
+      splitUnconverted[face] = true;
+      appendedCount++;
+    }
+
+    int resultCount = faceCount + appendedCount;
+    int[] rows = new int[4 * resultCount];
+    int[] sources = new int[resultCount];
+    int oneRowCount = 0;
+    int twoRowCount = 0;
+    for (int face = 0; face < faceCount; face++) {
+      int input = 4 * face;
+      int first = 4 * face;
+      sources[face] = face;
+      if (convertedRows[first + 2] == convertedRows[first + 3]) {
+        Array.Copy(convertedRows, first, rows, first, 4);
+      } else if (!splitUnconverted[face]) {
+        oneRowCount++;
+        WriteUnconvertedSingleTriangle(inputFaces, face, rows, first);
+      } else {
+        twoRowCount++;
+        int a = inputFaces[input];
+        int b = inputFaces[input + 1];
+        int c = inputFaces[input + 2];
+        int d = inputFaces[input + 3];
+        rows[first] = a;
+        rows[first + 1] = b;
+        rows[first + 2] = b == d && a != c ? d : c;
+        rows[first + 3] = rows[first + 2];
+      }
+    }
+
+    int nextRow = faceCount;
+    for (int face = 0; face < faceCount; face++) {
+      if (splitUnconverted[face]) {
+        int input = 4 * face;
+        int output = 4 * nextRow;
+        int a = inputFaces[input];
+        int b = inputFaces[input + 1];
+        int c = inputFaces[input + 2];
+        int d = inputFaces[input + 3];
+        if (b == d && a != c) {
+          rows[output] = b;
+          rows[output + 1] = c;
+          rows[output + 2] = d;
+        } else {
+          rows[output] = a;
+          rows[output + 1] = c;
+          rows[output + 2] = d;
+        }
+        rows[output + 3] = rows[output + 2];
+        sources[nextRow] = face;
+        nextRow++;
+      } else if (secondRowsByFace[face] >= 0) {
+        int sourceRow = 4 * secondRowsByFace[face];
+        int output = 4 * nextRow;
+        Array.Copy(convertedRows, sourceRow, rows, output, 4);
+        sources[nextRow] = face;
+        nextRow++;
+      }
+    }
+    if (nextRow != resultCount) {
+      throw new ArgumentException("the completed triangle rows do not match their source map.");
+    }
+    return new TriangleFaceRows(rows,
+                                sources,
+                                new UnconvertedQuadCounts(oneRowCount, twoRowCount));
+  }
+
+  internal static string FormatUnconvertedQuadWarning(UnconvertedQuadCounts counts) {
+    int total = counts.TotalCount;
+    string first = total == 1
+        ? "Rhino cannot split 1 quad face of the mesh into triangles: the face has a repeated vertex, or its opposite corners are at the same place."
+        : FormattableString.Invariant(
+            $"Rhino cannot split {total} quad faces of the mesh into triangles: each face has a repeated vertex, or its opposite corners are at the same place.");
+    var sentences = new List<string>(3) { first };
+    if (counts.OneRowCount == 1) {
+      sentences.Add("1 face has three different vertices and is used as one triangle.");
+    } else if (counts.OneRowCount > 1) {
+      sentences.Add(FormattableString.Invariant(
+          $"{counts.OneRowCount} faces have three different vertices, and each is used as one triangle."));
+    }
+    if (counts.TwoRowCount == 1) {
+      sentences.Add("1 face has no area, and its triangles have no area.");
+    } else if (counts.TwoRowCount > 1) {
+      sentences.Add(FormattableString.Invariant(
+          $"{counts.TwoRowCount} faces have no area, and their triangles have no area."));
+    }
+    return string.Join(" ", sentences);
+  }
+
+  // Returns whether an unconverted quad has three distinct indices and one repeated adjacent
+  // corner pair.
+  private static bool IsSingleTriangleOfUnconvertedQuad(int[] inputFaces, int face) {
+    int input = 4 * face;
+    int a = inputFaces[input];
+    int b = inputFaces[input + 1];
+    int c = inputFaces[input + 2];
+    int d = inputFaces[input + 3];
+    int distinct = 1;
+    if (b != a) {
+      distinct++;
+    }
+    if (c != a && c != b) {
+      distinct++;
+    }
+    if (d != a && d != b && d != c) {
+      distinct++;
+    }
+    return distinct == 3 && (a == b || b == c || d == a);
+  }
+
+  private static void WriteUnconvertedSingleTriangle(int[] inputFaces,
+                                                      int face,
+                                                      int[] rows,
+                                                      int output) {
+    int input = 4 * face;
+    int a = inputFaces[input];
+    int b = inputFaces[input + 1];
+    int c = inputFaces[input + 2];
+    int d = inputFaces[input + 3];
+    if (a == b) {
+      rows[output] = b;
+      rows[output + 1] = c;
+      rows[output + 2] = d;
+    } else if (b == c) {
+      rows[output] = c;
+      rows[output + 1] = d;
+      rows[output + 2] = a;
+    } else {
+      rows[output] = a;
+      rows[output + 1] = b;
+      rows[output + 2] = c;
+    }
+    rows[output + 3] = rows[output + 2];
+  }
+
+  internal static bool HasQuadRows(int[] faces) {
+    ArgumentNullException.ThrowIfNull(faces);
+    if (faces.Length % 4 != 0) {
+      throw new ArgumentException("the face array must have four values per face", nameof(faces));
+    }
+    for (int face = 0; face < faces.Length / 4; face++) {
+      if (faces[4 * face + 2] != faces[4 * face + 3]) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // Tests if the diagonals a-c and b-d have the same length within the tolerance: a relative
