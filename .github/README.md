@@ -239,7 +239,7 @@ igMesh is developed by [Zhao Ma](https://beyond-disciplines.com). If igMesh cont
   author = {Ma, Zhao},
   title = {{igMesh}},
   url = {https://github.com/xarthurx/igMesh},
-  version = {0.7.2},
+  version = {0.7.3},
   year = {2026}
 }
 ```
