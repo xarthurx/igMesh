@@ -133,6 +133,7 @@ If a result is not smooth for a mesh far from the origin, move the mesh near the
 ## Changes from 0.7.2
 
 - **Quads that Rhino cannot split:** Rhino's Triangulate does not split a quad face that has a repeated vertex, or a quad face whose opposite corners are at the same place. In 0.7.2, a component that needs triangles then gave the error "MeshFaces.Triangles cannot split quad faces; the caller must give triangles." and no result. Now a quad with a repeated vertex and three different vertices is used as one triangle. Each other quad of this type has no area and gives two triangles without area. The components handle these triangles as they handle each triangle without area. The component shows a warning with the number of these faces.
+- **Random Points** and **Blue Noise Points** do not change: they give an error for each mesh that Rhino finds invalid, and a mesh with such a quad is invalid for Rhino.
 - The results do not change for a mesh that gave a result in 0.7.2.
 
 ## Building from source
