@@ -136,6 +136,13 @@ If a result is not smooth for a mesh far from the origin, move the mesh near the
 - **Random Points** and **Blue Noise Points** do not change: they give an error for each mesh that Rhino finds invalid, and a mesh with such a quad is invalid for Rhino.
 - The results do not change for a mesh that gave a result in 0.7.2.
 
+## Changes from 0.7.3
+
+- **Random Points** and **Blue Noise Points** give points for a mesh that Rhino finds invalid, for example a mesh with a face that has a repeated vertex. The points are on the faces that have area. The component shows a warning with the reason that Rhino gives, and a warning with the number of faces without area. In 0.7.3, these components gave an error and no points. A mesh without a face that has area gives an error, as before.
+- The results do not change for a mesh that is valid for Rhino.
+- **Harmonic Parametrization** is a hidden component that an old file can contain. Its native function no longer calls the libigl solver for a mesh part that has each vertex on the selected boundary loop, because libigl does not permit a system without unknowns. Such a part gets the circle positions of the loop, as before.
+- igMesh uses the GeoSharPlus core 2.4.0. On macOS, the acceptance command also builds the native library with AddressSanitizer, UndefinedBehaviorSanitizer and assertions, and it replays the recorded calls with changed inputs. This check found the call above.
+
 ## Building from source
 
 Use the .NET 8 SDK, Python 3, CMake and a C++ compiler. Use vcpkg at the baseline in `native/vcpkg.json`.
@@ -168,7 +175,7 @@ The manifest installs Eigen and libigl 2.6.0. The native build uses `x64-windows
 
 ### Build and check
 
-Run the acceptance command from the repository root. It verifies the core, builds the native library, runs the C# tests, builds the plug-in and checks its files.
+Run the acceptance command from the repository root. It verifies the core, builds the native library, runs the C# tests, builds the plug-in and checks its files. On macOS, it then builds the native library a second time with sanitizers and replays the recorded calls with changed inputs.
 
 ```sh
 python3 core/tools/gsp.py check
@@ -184,7 +191,19 @@ Build the plug-in first. Then start Rhino 8 and run the test from the repository
 python3 core/tools/gsp_rhino.py
 ```
 
-The test reads `tests/v1_components.json`, checks component compatibility and solves each component in a hidden Grasshopper document. It writes its report to `artifacts/rhino-test/report.txt`.
+The test reads `tests/v1_components.json`, checks component compatibility and solves each component in a hidden Grasshopper document. It writes its report to `artifacts/rhino-test/report.txt`. With `--start-rhino`, the tool starts a Rhino for the run and closes it; use this option only if no Rhino is open.
+
+### Run the install test
+
+The install test uses the package that is installed in Rhino 8, not the build. Install the package with Yak first. Then run the test from the repository root.
+
+```sh
+python3 core/tools/gsp_install_test.py run --version X.Y.Z
+```
+
+`X.Y.Z` is the version that must be installed.
+
+Grasshopper loads igMesh with its own plug-in loader. Then it opens and solves the files of [`tests/compat/`](../tests/compat), which earlier versions of igMesh saved, and the two example files. The test fails if a component is missing, if a component lost an input, an output or a wire, or if an igMesh component has a runtime error. Run it before a release with the package of the CI run, and after the release with the package from the package server.
 
 ### Build a Yak package
 
@@ -240,7 +259,7 @@ igMesh is developed by [Zhao Ma](https://beyond-disciplines.com). If igMesh cont
   author = {Ma, Zhao},
   title = {{igMesh}},
   url = {https://github.com/xarthurx/igMesh},
-  version = {0.7.3},
+  version = {0.7.4},
   year = {2026}
 }
 ```
