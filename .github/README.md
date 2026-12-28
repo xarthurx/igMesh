@@ -143,6 +143,12 @@ If a result is not smooth for a mesh far from the origin, move the mesh near the
 - **Harmonic Parametrization** is a hidden component that an old file can contain. Its native function no longer calls the libigl solver for a mesh part that has each vertex on the selected boundary loop, because libigl does not permit a system without unknowns. Such a part gets the circle positions of the loop, as before.
 - igMesh uses the GeoSharPlus core 2.4.0. On macOS, the acceptance command also builds the native library with AddressSanitizer, UndefinedBehaviorSanitizer and assertions, and it replays the recorded calls with changed inputs. This check found the call above.
 
+## Changes from 0.7.4
+
+- **Mesh Closest Point Normal** and **Mesh Colours ~ Face** give a result for a mesh that Rhino finds invalid, for example a mesh with a face that has a repeated vertex. The components use the faces that have area: a quad with two adjacent corners at the same place counts as a triangle, and a face without area is not used. The component shows a warning with the reason that Rhino gives. In 0.7.4, these components showed the warning "Invalid Mesh." and gave no result.
+- For these two components, a mesh without a face that has area gives an error. A mesh that has a face with a vertex index outside the mesh gives an error too.
+- The results do not change for a mesh that is valid for Rhino.
+
 ## Building from source
 
 Use the .NET 8 SDK, Python 3, CMake and a C++ compiler. Use vcpkg at the baseline in `native/vcpkg.json`.
@@ -259,7 +265,7 @@ igMesh is developed by [Zhao Ma](https://beyond-disciplines.com). If igMesh cont
   author = {Ma, Zhao},
   title = {{igMesh}},
   url = {https://github.com/xarthurx/igMesh},
-  version = {0.7.4},
+  version = {0.7.5},
   year = {2026}
 }
 ```
