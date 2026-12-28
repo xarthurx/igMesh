@@ -1157,7 +1157,19 @@ GSP_FUNCTION("igmesh.harmonic_parametrization", in, out,
     MatrixXd local_uv;
     const MatrixXd& solve_V = use_global_mesh ? V : local_V;
     const MatrixXi& solve_F = use_global_mesh ? F : local_F;
-    const bool solved = igl::harmonic(
+    // libigl's solve needs one unknown or more: min_quad_with_fixed_precompute has an assertion
+    // for a system without unknowns, and a Release build does not check it. If each vertex of
+    // the component is on the selected loop, the circle positions of the loop are the map.
+    std::vector<char> on_loop(static_cast<size_t>(V.rows()), 0);
+    size_t loop_vertices = 0;
+    for (const int32_t vertex : boundary_global) {
+      if (on_loop[static_cast<size_t>(vertex)] == 0) {
+        on_loop[static_cast<size_t>(vertex)] = 1;
+        ++loop_vertices;
+      }
+    }
+    const bool has_unknown = loop_vertices < global_vertices.size();
+    const bool solved = has_unknown && igl::harmonic(
         solve_V, solve_F, boundary, boundary_uv, order, local_uv) &&
         local_uv.rows() == solve_V.rows() && local_uv.cols() == 2 && local_uv.allFinite();
     MatrixXd UV = undefined_points(V.rows());
@@ -1176,7 +1188,8 @@ GSP_FUNCTION("igmesh.harmonic_parametrization", in, out,
         UV(global, 1) = boundary_uv(static_cast<Eigen::Index>(local), 1);
         UV(global, 2) = 0.0;
       }
-      undefined_component_values = global_vertices.size() - boundary_global.size();
+      // Without an unknown, each vertex of the component is on the loop and has its value.
+      undefined_component_values = global_vertices.size() - loop_vertices;
     }
     size_t outside_component_values = 0;
     for (Eigen::Index vertex = 0; vertex < V.rows(); ++vertex) {
