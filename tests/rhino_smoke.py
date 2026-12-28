@@ -259,6 +259,23 @@ def unconverted_quad_warning(one_triangle, no_area):
     return text
 
 
+def invalid_mesh_warning(mesh):
+    """Return the warning of the sampling components for a mesh that Rhino finds invalid, or None."""
+    valid, log = mesh.IsValidWithLog()
+    if valid:
+        return None
+    reason = ""
+    for line in str(log or "").split("\n"):
+        reason = " ".join(line.split())
+        if reason:
+            break
+    reason = reason[:200]
+    use = "The component samples the faces that have area."
+    if not reason:
+        return "Rhino finds the mesh not valid. " + use
+    return f"Rhino finds the mesh not valid ({reason}). {use}"
+
+
 def unconverted_quad_meshes():
     """Return quad_grid() meshes in which Rhino does not convert one face to triangles.
 
@@ -1434,27 +1451,20 @@ def main():
             meshes.append((mesh_label, mesh, unconverted_quad_warning(one_triangle, no_area)))
         queries = [geometry.Point3d(0.2, 0.3, 1.0), geometry.Point3d(2.0, 2.0, 2.0)]
 
-        # The sampling components reject each mesh that Rhino finds invalid, before the
-        # native call. A mesh with a quad that Rhino does not convert is invalid for Rhino.
-        rejects_invalid_mesh = {
-            'RandomPointsComponent':
-                'Failed to convert input geometry to mesh or resulting mesh is invalid.',
-            'BlueNoisePointsComponent':
-                'Failed to convert input geometry to mesh or resulting mesh is invalid.',
-            'IGM_random_points':
-                'Failed to convert input geometry to a mesh or the resulting mesh is invalid.',
-        }
+        # The sampling components give a warning for each mesh that Rhino finds invalid. A mesh
+        # with a quad that Rhino does not convert is invalid for Rhino, and its triangle rows
+        # can be invalid too.
+        samplers = {'RandomPointsComponent', 'BlueNoisePointsComponent', 'IGM_random_points'}
 
-        def native_warnings(solved, adapter_warning, label):
-            """Return the warnings without the warning of the mesh adapter, which must be there."""
+        def native_warnings(solved, adapter_warning, label, validity_warning=None):
+            """Return the warnings without the given warnings of the C# code, which must be there."""
             warnings = list(solved.warnings)
-            if adapter_warning is None:
-                return warnings
-            gsp.expect(
-                adapter_warning in warnings,
-                label + ' omits the warning for the quads that Rhino does not convert: ' + repr(warnings),
-            )
-            return [warning for warning in warnings if warning != adapter_warning]
+            for text in (adapter_warning, validity_warning):
+                if text is None:
+                    continue
+                gsp.expect(text in warnings, label + ' omits the warning ' + repr(text) + ': ' + repr(warnings))
+                warnings.remove(text)
+            return warnings
 
         def scalar_values(mesh):
             return [
@@ -1499,17 +1509,18 @@ def main():
             for component_label, component_type, make_inputs, face_outputs, has_remark in specs:
                 actual = plugin.solve(component_type, make_inputs(mesh))
                 label = mesh_label + ' ' + component_label
-                if component_type in rejects_invalid_mesh and not mesh.IsValid:
-                    gsp.expect_equal(
-                        actual.errors,
-                        [rejects_invalid_mesh[component_type]],
-                        label + ' errors for a mesh that Rhino finds invalid',
-                    )
-                    continue
                 expected = plugin.solve(component_type, make_inputs(triangles))
                 gsp.expect_equal(actual.errors, expected.errors, label + ' errors')
+                sampler = component_type in samplers
                 gsp.expect_equal(
-                    native_warnings(actual, adapter_warning, label), expected.warnings, label + ' warnings'
+                    native_warnings(
+                        actual, adapter_warning, label, invalid_mesh_warning(mesh) if sampler else None
+                    ),
+                    native_warnings(
+                        expected, None, label + ' (triangle rows)',
+                        invalid_mesh_warning(triangles) if sampler else None,
+                    ),
+                    label + ' warnings',
                 )
                 gsp.expect_equal(len(actual.outputs), len(expected.outputs), label + ' output count')
                 for output_index in range(len(actual.outputs)):
@@ -1574,6 +1585,57 @@ def main():
                 with open(triangle_path, 'rb') as stream:
                     triangle_bytes = stream.read()
                 gsp.expect_equal(mesh_bytes, triangle_bytes, mesh_label + ' Save TriMesh bytes')
+
+    def test_sampling_uses_a_mesh_that_rhino_finds_invalid():
+        cases = [
+            ('Random Points', 'RandomPointsComponent', lambda m: [m, 40, 5], 40),
+            ('Blue Noise Points', 'BlueNoisePointsComponent', lambda m: [m, 12, 5], None),
+            ('Legacy Random Points', 'IGM_random_points', lambda m: [m, 40], 40),
+        ]
+        for mesh_label, mesh, one_triangle, no_area in unconverted_quad_meshes():
+            gsp.expect(not mesh.IsValid, mesh_label + ' is valid for Rhino')
+            box = mesh.GetBoundingBox(True)
+            box.Inflate(1e-9)
+            for component_label, component_type, make_inputs, count in cases:
+                label = mesh_label + ' ' + component_label
+                solved = plugin.solve(component_type, make_inputs(mesh))
+                gsp.expect_equal(solved.errors, [], label + ' errors')
+                gsp.expect(
+                    invalid_mesh_warning(mesh) in solved.warnings,
+                    label + ' omits the warning for the invalid mesh: ' + repr(solved.warnings),
+                )
+                gsp.expect(
+                    unconverted_quad_warning(one_triangle, no_area) in solved.warnings,
+                    label + ' omits the warning for the quad that Rhino does not convert: '
+                    + repr(solved.warnings),
+                )
+                points = solved.values(0)
+                faces = [int(value) for value in solved.values(1)]
+                if count is None:
+                    gsp.expect(len(points) > 0, label + ' gives no point')
+                else:
+                    gsp.expect_equal(len(points), count, label + ' point count')
+                gsp.expect_equal(len(faces), len(points), label + ' face index count')
+                for point, face in zip(points, faces):
+                    gsp.expect(box.Contains(point), f'{label}: the point {point} is outside the mesh box')
+                    gsp.expect(0 <= face < mesh.Faces.Count, f'{label}: face index {face}')
+                    # Face 5 is the face that Rhino does not convert. Without area it gets no point.
+                    gsp.expect(no_area == 0 or face != 5, f'{label}: a point on the face without area')
+
+        # A mesh without a face that has area has no meaningful result: the native function
+        # gives an error, and the component shows it.
+        flat = gsp.make_mesh([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [(0, 1, 0, 3)])
+        for component_label, component_type, make_inputs, _ in cases:
+            solved = plugin.solve(component_type, make_inputs(flat))
+            gsp.expect_equal(len(solved.errors), 1, component_label + ' error count for a mesh without area')
+            gsp.expect(
+                'area' in solved.errors[0],
+                component_label + ' error for a mesh without area: ' + repr(solved.errors),
+            )
+            gsp.expect(
+                invalid_mesh_warning(flat) in solved.warnings,
+                component_label + ' omits the warning for the invalid mesh: ' + repr(solved.warnings),
+            )
 
     def test_auto_face_outputs_match_rhino():
         meshes = [
@@ -1676,6 +1738,10 @@ def main():
     report.run('Plane Coordinate Display: the world XY plane', test_plane_display)
     report.run('Triangle Adjacency: quad split remark', test_quad_split_remark)
     report.run('Triangle wrappers: quad and sphere parity', test_triangle_mode_quad_parity)
+    report.run(
+        'Random Points and Blue Noise Points: a mesh that Rhino finds invalid',
+        test_sampling_uses_a_mesh_that_rhino_finds_invalid,
+    )
     report.run('Auto face rows: Rhino normal and center parity', test_auto_face_outputs_match_rhino)
     report.run('Signed Distance: Rhino quad closest point', test_quad_signed_distance_uses_rhino_closest_point)
 

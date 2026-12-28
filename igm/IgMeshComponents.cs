@@ -224,11 +224,13 @@ public sealed class RandomPointsComponent : GspComponent {
     int seed = 0;
     if (!da.GetData(0, ref geometry) || geometry is null) return;
     Mesh? mesh = SamplingMeshConverter.Convert(geometry);
-    if (mesh is null || !mesh.IsValid) {
+    if (mesh is null) {
       AddRuntimeMessage(
-          GH_RuntimeMessageLevel.Error,
-          "Failed to convert input geometry to mesh or resulting mesh is invalid.");
+          GH_RuntimeMessageLevel.Error, "Failed to convert the input geometry to a mesh.");
       return;
+    }
+    if (SamplingMeshConverter.InvalidMeshWarning(mesh) is string invalidMesh) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, invalidMesh);
     }
     _ = da.GetData(1, ref count);
     _ = da.GetData(2, ref seed);
@@ -283,11 +285,13 @@ public sealed class BlueNoisePointsComponent : GspComponent {
     int seed = 0;
     if (!da.GetData(0, ref geometry) || geometry is null) return;
     Mesh? mesh = SamplingMeshConverter.Convert(geometry);
-    if (mesh is null || !mesh.IsValid) {
+    if (mesh is null) {
       AddRuntimeMessage(
-          GH_RuntimeMessageLevel.Error,
-          "Failed to convert input geometry to mesh or resulting mesh is invalid.");
+          GH_RuntimeMessageLevel.Error, "Failed to convert the input geometry to a mesh.");
       return;
+    }
+    if (SamplingMeshConverter.InvalidMeshWarning(mesh) is string invalidMesh) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, invalidMesh);
     }
     _ = da.GetData(1, ref count);
     _ = da.GetData(2, ref seed);
@@ -348,6 +352,24 @@ public sealed class IGM_vert_vert_adjacency : GspComponent {
 }
 
 internal static class SamplingMeshConverter {
+  // Returns a warning for a mesh that Rhino finds invalid, and null for a valid mesh. The
+  // components do not reject such a mesh: the native function uses the faces that have area
+  // and gives a warning for the other faces. The text has the first line of Rhino's reason.
+  internal static string? InvalidMeshWarning(Mesh mesh) {
+    if (mesh.IsValidWithLog(out string log)) return null;
+
+    string reason = string.Empty;
+    foreach (string line in (log ?? string.Empty).Split('\n')) {
+      reason = string.Join(" ", line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+      if (reason.Length > 0) break;
+    }
+    if (reason.Length > 200) reason = reason.Substring(0, 200);
+    const string use = "The component samples the faces that have area.";
+    return reason.Length == 0
+        ? "Rhino finds the mesh not valid. " + use
+        : $"Rhino finds the mesh not valid ({reason}). {use}";
+  }
+
   internal static Mesh? Convert(GeometryBase geometry) {
     switch (geometry) {
       case Mesh mesh:

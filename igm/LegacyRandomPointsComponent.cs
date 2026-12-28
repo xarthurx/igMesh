@@ -47,11 +47,13 @@ public sealed class IGM_random_points : GspComponent {
     if (!da.GetData(0, ref geometry) || geometry is null) return;
 
     Mesh? mesh = SamplingMeshConverter.Convert(geometry);
-    if (mesh is null || !mesh.IsValid) {
+    if (mesh is null) {
       AddRuntimeMessage(
-          GH_RuntimeMessageLevel.Error,
-          "Failed to convert input geometry to a mesh or the resulting mesh is invalid.");
+          GH_RuntimeMessageLevel.Error, "Failed to convert the input geometry to a mesh.");
       return;
+    }
+    if (SamplingMeshConverter.InvalidMeshWarning(mesh) is string invalidMesh) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, invalidMesh);
     }
 
     int count = 100;
