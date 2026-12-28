@@ -28,5 +28,5 @@ python3 core/tools/gsp_rhino.py
 - Do not change `core/` or `gsp.lock` in this repository.
 - A component with a v1 GUID must keep its v1 inputs and outputs in count, order, parameter type, access and optional state. `tests/v1_components.json` is the reference, and the Rhino test checks it.
 - Correct spelling in user-visible text. Keep nicknames unchanged unless a task says otherwise.
-- Keep each source file below 2,000 lines.
+- Keep each source file below 2,000 lines. `tests/rhino_smoke.py` has 1,841 lines. Before you add a test to it, move its tests for invalid meshes and for the quad split to a second file that the main script loads.
 - Do not commit generated build output.
