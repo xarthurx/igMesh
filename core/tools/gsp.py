@@ -2,7 +2,9 @@
 
 A plugin repository keeps a copy of the GeoSharPlus core in the directory core/.
   check          Run the acceptance steps: verify, native build, tests, plugin
-                 build and check-package. This is the definition of done.
+                 build and check-package. On macOS, add sanitizer configure, build
+                 with assertions on and replay. This is the definition of done.
+  sanitize       Run the sanitizer steps. This command is not available on Windows.
   lock           Write gsp.lock, which records the hash of each core file.
   verify         Check that core/ agrees with gsp.lock.
   update         Replace core/ with the core of an upstream checkout.
@@ -1357,7 +1359,56 @@ def check_steps(root: Path) -> list[Step]:
         ("plugin build", ["dotnet", "build", str(plugin), "-c", "Release"], root),
         ("plugin package", package, root),
     ]
+    if not windows:
+        steps += sanitizer_steps(root, native, tests)
     return steps
+
+
+def sanitizer_steps(root: Path, native: Path, tests: Path) -> list[Step]:
+    artifacts = root / "artifacts" / "sanitize"
+    build = artifacts / "build"
+    cases = tests / "cases"
+    return [
+        (
+            "sanitizer build: configure",
+            [
+                "cmake",
+                "--preset",
+                "macos",
+                "-B",
+                str(build),
+                "-DGSP_SANITIZE=ON",
+                f"-DGSP_ARTIFACTS_DIR={artifacts}",
+                f"-DGSP_CASES_DIR={cases}",
+            ],
+            native,
+        ),
+        (
+            "sanitizer build: build",
+            [
+                "cmake",
+                "--build",
+                str(build),
+                "--config",
+                "Release",
+                "--parallel",
+                build_jobs(),
+            ],
+            root,
+        ),
+        (
+            "sanitizer build: replay the case files",
+            [
+                "ctest",
+                "--test-dir",
+                str(build),
+                "-C",
+                "Release",
+                "--output-on-failure",
+            ],
+            root,
+        ),
+    ]
 
 
 # core/cs/Testing/GspCase.cs reads this variable. A test run with it records case files.
@@ -1405,20 +1456,11 @@ def interrupted_calls(project: Path, since: float) -> list[str]:
     return messages
 
 
-def cmd_check(args: argparse.Namespace) -> int:
-    """Run the acceptance steps. Stop at the first step that fails."""
-    root = repo_root(args)
-    steps = check_steps(root)
-    if os.environ.get(RECORD_VARIABLE) and not args.dry_run:
-        # A run that records case files skips the generic tests.
-        raise ToolError(
-            f"{RECORD_VARIABLE} is set. The acceptance command does not record case "
-            "files. Remove the variable, then run the command again."
-        )
+def run_steps(steps: list[Step], dry_run: bool, check_test_traces: bool = False) -> int:
     for number, (title, command, cwd) in enumerate(steps, 1):
         label = f"step {number}/{len(steps)}: {title}"
         print(f"== {label}\n   {shlex.join(command)}", flush=True)
-        if args.dry_run:
+        if dry_run:
             continue
         if not cwd.is_dir():
             raise ToolError(f"{cwd} is not a directory")
@@ -1429,17 +1471,46 @@ def cmd_check(args: argparse.Namespace) -> int:
         except FileNotFoundError:
             raise ToolError(f"the program '{command[0]}' was not found") from None
         if code != 0:
-            if command[:2] == ["dotnet", "test"]:
+            if check_test_traces and command[:2] == ["dotnet", "test"]:
                 # A crash of native code gives no useful test output. Name the call.
                 for message in interrupted_calls(Path(command[2]), started):
                     print(message)
             print(f"FAILED: {label} (exit code {code})")
             return 1
-    if args.dry_run:
+    if dry_run:
         print(f"{plural(len(steps), 'step')} listed. No step ran.")
     else:
         print(f"OK: all {len(steps)} steps passed")
     return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    """Run the acceptance steps. Stop at the first step that fails."""
+    root = repo_root(args)
+    steps = check_steps(root)
+    if os.environ.get(RECORD_VARIABLE) and not args.dry_run:
+        # A run that records case files skips the generic tests.
+        raise ToolError(
+            f"{RECORD_VARIABLE} is set. The acceptance command does not record case "
+            "files. Remove the variable, then run the command again."
+        )
+    return run_steps(steps, args.dry_run, check_test_traces=True)
+
+
+def cmd_sanitize(args: argparse.Namespace) -> int:
+    if sys.platform == "win32":
+        print("Sanitizer steps are not available on Windows.", file=sys.stderr)
+        return 2
+
+    root = repo_root(args)
+    props = root / PROPS_NAME
+    if not props.is_file():
+        raise ToolError(f"{props} was not found. It must set GspNativeName.")
+    text = props.read_text(encoding="utf-8")
+    native = root / plugin_property(text, "GspNativeSourceDir", "native")
+    tests = root / plugin_property(text, "GspTestsDir", "tests")
+    steps = sanitizer_steps(root, native, tests)
+    return run_steps(steps, args.dry_run)
 
 
 # --------------------------------------------------------------------------- command line
@@ -1482,12 +1553,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--root", metavar="DIR", default=argparse.SUPPRESS, help=root_help
     )
 
-    text = (
-        "run the acceptance steps: verify, native build, tests, plugin build, package"
-    )
+    text = "run all acceptance steps for this platform"
     sub = commands.add_parser("check", parents=[shared], help=text, description=text)
     sub.add_argument("--dry-run", action="store_true", help="print the steps only")
     sub.set_defaults(run=cmd_check)
+
+    text = "run the sanitizer steps. This command is not available on Windows."
+    sub = commands.add_parser(
+        "sanitize", parents=[shared], help=text, description=text
+    )
+    sub.add_argument("--dry-run", action="store_true", help="print the steps only")
+    sub.set_defaults(run=cmd_sanitize)
 
     text = "write gsp.lock from the files in core/ (upstream repository only)"
     sub = commands.add_parser("lock", parents=[shared], help=text, description=text)

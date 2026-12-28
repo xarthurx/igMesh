@@ -4,6 +4,55 @@
 old core and the new core. Each section is a procedure. Do the steps in the
 given sequence.
 
+## 2.4.0
+
+### Sanitizer steps
+
+After `gsp.py update` copies core 2.4.0, follow these steps.
+
+1. On macOS, run `python3 core/tools/gsp.py check`.
+2. If a sanitizer reports a defect, read the call name and the source line in
+   the report. Fix a defect in the plugin code. A failed assertion in a
+   library means the function did not check a precondition before the call.
+   Add that check in the function.
+3. If the report names code from a dependency that the plugin cannot change,
+   add a narrow entry to `native/sanitizer-ignorelist.txt`. Follow the rule in
+   `core/AGENTS.md`.
+4. Expect the macOS job in CI to take longer. It builds the native library a
+   second time and replays the recorded and changed inputs.
+5. The core update needs no plugin file change. Do not change
+   `native/CMakeLists.txt` to enable the sanitizer steps.
+
+The sanitizer build uses AddressSanitizer and UndefinedBehaviorSanitizer. It
+also enables assertions with `-UNDEBUG`.
+
+A replay run uses one worker for all calls until a call stops it or times out.
+Successful calls share cache values while their worker runs. If a call stops
+the worker or times out, replay reports the call and starts a replacement
+worker with empty caches for the next call.
+
+### Install test
+
+`core/tools/gsp_install_test.py` is new. It runs the install test of a plugin:
+Grasshopper loads the installed package, and it opens and solves the `.gh`
+files that earlier versions of the plugin saved. The test needs Rhino 8.
+
+1. Add `tests/compat/install-test.json` with the Yak package name and the
+   Grasshopper library ID of the plugin. `core/AGENTS.md` gives the format.
+2. Put `.gh` files that earlier versions of the plugin saved in
+   `tests/compat/`.
+3. Before the next release, install the package of the CI run. Then run
+   `python3 core/tools/gsp_install_test.py run --version X.Y.Z`.
+4. After the release, install the package from the package server. Then run
+   the command again.
+
+### Start Rhino for one run
+
+`gsp_rhino.py` and `gsp_install_test.py` have the new option `--start-rhino`.
+With this option, the tool starts a Rhino for the run and closes it at the
+end. If a Rhino is open, the tool starts no Rhino and stops with exit code 3.
+Without the option, the tools use the Rhino that is open, as before.
+
 ## 2.3.1
 
 `AddMesh(mesh, prefix, MeshFaces.Triangles)` now gives triangle rows when Rhino

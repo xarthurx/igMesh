@@ -72,7 +72,7 @@ repository and then run `gsp.py update`.
     preconditions. Many libraries check them with `assert()`, which is off in
     Release builds. Put each precondition that the declaration can express in
     the declaration. Check the other preconditions in the function before the
-    call.
+    call. See Sanitizer steps for the assertion checks in this build.
 12. If an output has one row for each input vertex, face, edge or query point,
     declare `.rows_of()`. If its layout prevents this declaration, change the
     layout. For triangle corner normals, use `corner0`, `corner1` and
@@ -396,14 +396,74 @@ Limits of these tests:
 
 - A case file records what the function did. It does not prove that the
   result is correct. Record a case only after the test in step 5 passes.
-- `BadInputDoesNotCrash` finds a crash. It does not find a wrong result or a
-  small read outside an array. Declare `index_of` for each array of indices:
-  the core then rejects a bad index before your code reads it.
+- In the optimized build, `BadInputDoesNotCrash` finds a crash. It does not
+  find a wrong result or a small read outside an array. Declare `index_of` for
+  each array of indices. The core then rejects a bad index before your code
+  reads it.
+- The macOS sanitizer step finds small reads and writes outside arrays and
+  undefined behavior that AddressSanitizer or UndefinedBehaviorSanitizer can
+  report. It does not compare output values.
 - These tests do not run the components. The Rhino test does that.
 
 If you change a function and its output changes on purpose, delete the old
 case files of that function and record them again. Say why in the commit
 message.
+
+## Sanitizer steps
+
+On macOS, `gsp.py check` builds the native library a second time with
+AddressSanitizer and UndefinedBehaviorSanitizer. The sanitizer build uses the
+same case files as the optimized build. It sends each recorded input and the
+changed inputs below through the C ABI.
+
+The sanitizer build also turns on C++ assertions with `-UNDEBUG`. This enables
+assertions in plugin code and in header-only libraries.
+
+A replay run uses one worker for all calls until a call stops it or times out.
+Successful calls share cache values while their worker runs. If a call reports
+a sanitizer defect, fails an assertion, stops with a signal, or times out,
+replay reports the call and starts a replacement worker with empty caches for
+the next call. Thus a report can depend on the calls before the reported call.
+The replay program sends the case files in sorted sequence, and for each case
+file the recorded input first.
+
+A failed assertion in a library means the function did not check a precondition
+before the call. Check that precondition in the function before it calls the
+library.
+
+AddressSanitizer can find a read or write outside an array. UndefinedBehaviorSanitizer
+can find operations such as signed integer overflow. The replay program does
+not compare output values. It checks the recorded status and parses each
+successful changed output as a bundle.
+
+When a sanitizer reports a defect or an assertion fails, the replay output
+names the function, the case file, and the input change. Read the report to
+find the source line. Fix a defect in the plugin code.
+
+Run only these steps on macOS with `python3 core/tools/gsp.py sanitize`.
+Each native call has a 120 second limit. The replay program accepts
+`--timeout-seconds N` when you run it directly.
+
+The replay program sends these changed inputs. Each change replaces one input
+entry. The other entries stay as recorded.
+
+- Send no input bundle once for each case.
+- For each entry, remove it and send an array with 0 rows.
+- For each entry with two rows or more, send only the first half of its rows.
+- For each entry, replace `f64` with `i32`, or replace any other type with
+  `f64`. Keep the shape and set every value to 0.
+- For each `i32` entry with more than one value, set all values to -1, -2, or
+  2147483647. Also set the first or last value to -1 or 2147483647. Send one
+  more input with each value increased by 1 with wrap.
+- For each `i32` entry with one value, set it to -1, 0, and one value larger.
+- For each `f64` or `f32` entry with one value or more, set all values to
+  NaN, +Infinity, or 0. Also set the first value to NaN.
+
+Put `sanitizer-ignorelist.txt` beside the plugin's `CMakeLists.txt` only for a
+report in code from another party that the plugin cannot change. Fix plugin
+defects in the plugin code. Put each ignore entry in a section for one check,
+such as `[signed-integer-overflow]`. Do not disable AddressSanitizer for a
+whole library. Add a comment above each entry that gives its reason.
 
 ## The Rhino test
 
@@ -479,10 +539,145 @@ Limits of the Rhino test:
 - The test runs in the Rhino of one machine. Run it on Windows and on macOS.
 - CI does not run the test, because the CI machines have no Rhino.
 
+Use `--start-rhino` to start a Rhino for this run:
+
+```
+python3 core/tools/gsp_rhino.py --start-rhino
+```
+
+If any Rhino process is open, the tool exits with code 3. It starts no Rhino
+and does not use the open process. It starts Rhino 8 with the script server,
+waits up to 150 seconds for `rhinocode list`, and closes only the process that
+it started. If the script stopped Rhino, the tool sends no close request.
+After a close request, the tool waits 30 seconds. If Rhino stays open, the
+tool reports the process number and exits with code 1. It does not stop Rhino
+by force.
+
+On macOS, the tool uses the application folder that contains
+`Contents/Resources/bin/rhinocode`. It starts the application with
+`open -a <application> --args -nosplash -runscript=_StartScriptServer`.
+A Rhino process has `<application>/Contents/MacOS/Rhinoceros` in its command.
+The tool sends an Eto quit script with `rhinocode -r <identifier> script
+<file>`. Before the start and after the close, it removes
+`CoreFxPipe_rhinocode_remotepipe_<process number>` from `TMPDIR` only if that
+process does not exist.
+
+On Windows, the tool starts `Rhino.exe /nosplash
+/runscript="_StartScriptServer"`. A Rhino process has image name `Rhino.exe`.
+The tool runs `rhinocode -r <identifier> command "_-Exit"` to close it.
+
+## The install test
+
+Run the install test before a release with the package from the CI run. Run it
+after a release with the package from the package server. Install the package
+with Yak before you run the test. The Yak program is
+`/Applications/Rhino 8.app/Contents/Resources/bin/yak` on macOS and
+`C:\Program Files\Rhino 8\System\Yak.exe` on Windows.
+
+For a package on the server, run:
+
+```
+yak install <name> <version>
+```
+
+For a package that is not on the server, give Yak the folder with the `.yak`
+file:
+
+```
+yak install --source=<folder with the .yak file> <name> <version>
+```
+
+Starting Rhino updates installed packages to the newest version on the
+server. Use the source option for a package from CI when that version is not
+on the server. The install test does not use the Package Manager window.
+
+Run the test with these commands:
+
+```
+python3 core/tools/gsp_install_test.py run [--version X.Y.Z] [--record NAME]
+python3 core/tools/gsp_install_test.py save --recipe NAME --file NAME.gh
+python3 core/tools/gsp_install_test.py compare OLD.json NEW.json [--verbose]
+```
+
+Use `--root DIR` when the plugin repository is not the repository that has
+this copy of `core/`. The `run` and `save` commands also accept
+`--rhinocode`, `--instance`, `--timeout`, and `--start-rhino`.
+
+The `run` command makes these checks:
+
+1. Grasshopper loads with its own plugin loader, and no loading exception
+   names the plugin.
+2. Grasshopper loaded the plugin. With `--version`, the plugin has that
+   version, and it comes from the Yak package folder of that version. If the
+   plugin uses the core, the native library is in the folder of the plugin.
+3. For each file: Grasshopper reads the file, no object is missing, and the
+   archive gives no error.
+4. For each file: each component of the plugin has the saved number of inputs
+   and of outputs, and each input has the saved number of wires.
+5. For each file: after the solution, no component of the plugin has a
+   runtime error. Set `allow_errors` for a file that must give an error.
+6. For each file with `editor`: the document server and the canvas of the
+   Grasshopper editor take a document of the file, each object has its
+   attributes, and the test removes the document again.
+
+Check 6 does not use the open command of the editor, for two reasons. The
+command adds the file to the list of recent files of the user. If an autosave
+copy of the file exists, the command asks a question in a dialog, and a dialog
+stops the script until a person answers.
+
+If a run gives no report, the message of the tool names the test that was in
+progress. Look at the Rhino window: a dialog that waits for an answer stops
+the script.
+
+The tool reads `tests/compat/install-test.json` from the plugin repository.
+It needs no run configuration file. The file has a `plugin` object with the
+Yak package name and the Grasshopper library ID. Its optional `files` list
+names `.gh` files. Each path is relative to `tests/compat/`. Without this
+list, the tool tests all `.gh` files there in sorted order. Each file can set
+`editor` to `false` or `allow_errors` to `true`. Their defaults are `true`
+and `false`. The tool exits with code 2 for invalid JSON, an unknown key, a
+wrong value type, or a missing file.
+
+For example:
+
+```json
+{
+  "plugin": {"name": "igMesh", "id": "9adf88b1-427d-4ce4-b72b-288d09821271"},
+  "files": [
+    {"file": "igmesh-0.6.5-all.gh"},
+    {"file": "../../scripts/IGM_examples.gh", "editor": false},
+    {"file": "old-error-sample.gh", "allow_errors": true}
+  ]
+}
+```
+
+Run the built-in recipe to save one instance of each component:
+
+```
+python3 core/tools/gsp_install_test.py save --recipe all-components --file all-components.gh
+```
+
+For another recipe, add a function with that name to
+`tests/compat/recipes.py`. The function gets a builder with `source`,
+`component`, and `output(component, index)` methods. The tool writes the
+sample to `tests/compat/<NAME>.gh` and does not replace a file that exists.
+
+Each run writes a record to `artifacts/install-test/`. Its default name has
+the plugin name, installed version, and platform. Compare records from two
+versions with the `compare` command. A missing component, changed input or
+output type, access or optional state, or missing document object gives exit
+code 1. Value, message, and text changes print as differences. Explain those
+changes in the plugin release notes. A file that is not a record gives exit
+code 2.
+
+The install test needs Rhino 8. CI does not run it. It uses the Grasshopper
+plugin loader and does not use the Package Manager window.
+
 ## Definition of done
 
 `python3 core/tools/gsp.py check` exits with code 0. The command runs these
-steps and stops at the first step that fails:
+steps and stops at the first step that fails. Windows runs steps 1 through 6.
+macOS also runs steps 7 through 9.
 
 1. `gsp.py verify`: `core/` is not modified.
 2. Native build and `ctest`: the library exports only the three `gsp_`
@@ -495,6 +690,10 @@ steps and stops at the first step that fails:
 6. `gsp.py check-package artifacts/plugin`: the package contains no assembly
    that Rhino supplies and no native library with a wrong name, a wrong
    architecture or more exports.
+7. Sanitizer build: configure the native library in `artifacts/sanitize/build`.
+8. Sanitizer build: build the native library with AddressSanitizer and
+   UndefinedBehaviorSanitizer.
+9. Sanitizer build: replay the case files and changed inputs.
 
 The command does not start Rhino. Before a release, run the Rhino test on
 Windows and on macOS: `python3 core/tools/gsp_rhino.py`.

@@ -329,10 +329,10 @@ def _message(error):
 
 
 class Report:
-    """Collects the result of each test and writes artifacts/rhino-test/report.txt."""
+    """Collects test results and writes the report below artifacts/."""
 
-    def __init__(self, root):
-        self.folder = os.path.join(root, "artifacts", "rhino-test")
+    def __init__(self, root, folder_name="rhino-test"):
+        self.folder = os.path.join(root, "artifacts", folder_name)
         os.makedirs(self.folder, exist_ok=True)
         self.path = os.path.join(self.folder, "report.txt")
         self.progress_path = os.path.join(self.folder, "progress.txt")

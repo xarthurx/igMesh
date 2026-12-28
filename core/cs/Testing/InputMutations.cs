@@ -54,6 +54,7 @@ internal static class InputMutations {
   // Returns the changed inputs for one input bundle. The list depends only on the bundle,
   // and its order is fixed. Each change replaces one entry. The other entries stay as they
   // are, in the same order. A change never writes to an array of the input bundle.
+  // Add each new change kind that needs no signature to core/cpp/tools/case_replay.cpp.
   public static IReadOnlyList<InputMutation> For(
       Bundle input, IReadOnlyDictionary<string, InputValuePolicy>? policies = null) {
     ArgumentNullException.ThrowIfNull(input);
