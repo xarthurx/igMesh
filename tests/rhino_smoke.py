@@ -259,8 +259,11 @@ def unconverted_quad_warning(one_triangle, no_area):
     return text
 
 
-def invalid_mesh_warning(mesh):
-    """Return the warning of the sampling components for a mesh that Rhino finds invalid, or None."""
+def invalid_mesh_warning(mesh, use="The component samples the faces that have area."):
+    """Return the warning of a component for a mesh that Rhino finds invalid, or None.
+
+    `use` is the sentence of the component that says what it does with the mesh.
+    """
     valid, log = mesh.IsValidWithLog()
     if valid:
         return None
@@ -270,7 +273,6 @@ def invalid_mesh_warning(mesh):
         if reason:
             break
     reason = reason[:200]
-    use = "The component samples the faces that have area."
     if not reason:
         return "Rhino finds the mesh not valid. " + use
     return f"Rhino finds the mesh not valid ({reason}). {use}"
@@ -1637,6 +1639,90 @@ def main():
                 component_label + ' omits the warning for the invalid mesh: ' + repr(solved.warnings),
             )
 
+    def test_rhino_mesh_functions_use_a_mesh_that_rhino_finds_invalid():
+        uses = 'The component uses the faces that have area.'
+        colours_use = 'The component colours the faces that have area.'
+        queries = [(1.5, 1.5, 2.0), (1.05, 1.1, 0.6), (0.4, 0.6, 1.0), (3.4, 2.7, -1.0)]
+        colour_type = plugin.find_type('IGM_mapColorFace')
+        render_field = colour_type.GetField('renderMesh', gsp.ALL_MEMBERS)
+        compared = 0
+        for mesh_label, mesh, one_triangle, no_area in unconverted_quad_meshes():
+            mesh.Normals.ComputeNormals()
+            gsp.expect(not mesh.IsValid, mesh_label + ' is valid for Rhino')
+            # The reference is the mesh with face 5 as igMesh uses it: the triangle of its three
+            # different vertices, or no face. It keeps the vertex normals of the mesh.
+            reference = mesh.DuplicateMesh()
+            if one_triangle:
+                face = mesh.Faces[5]
+                corners = list(dict.fromkeys((face.A, face.B, face.C, face.D)))
+                reference.Faces.SetFace(5, corners[0], corners[1], corners[2])
+            else:
+                reference.Faces.RemoveAt(5)
+            compared += 1 if reference.IsValid else 0
+            box = mesh.GetBoundingBox(True)
+            box.Inflate(1e-9)
+            for x, y, z in queries:
+                query = Rhino.Geometry.Point3d(x, y, z)
+                label = f'{mesh_label} Mesh Closest Point Normal at ({x}, {y}, {z})'
+                solved = plugin.solve('IGM_meshClosestPtNorm', [mesh, query])
+                gsp.expect_equal(solved.errors, [], label + ' errors')
+                gsp.expect_equal(solved.warnings, [invalid_mesh_warning(mesh, uses)], label + ' warnings')
+                point, normal = solved.value(0), solved.value(1)
+                if reference.IsValid:
+                    expected = plugin.solve('IGM_meshClosestPtNorm', [reference, query])
+                    expected.expect_no_messages()
+                    want = expected.value(0)
+                    gsp.expect_point(point, (want.X, want.Y, want.Z), label + ' point', 1e-12)
+                    want = expected.value(1)
+                    gsp.expect_point(normal, (want.X, want.Y, want.Z), label + ' normal', 1e-12)
+                else:
+                    # Four corners at one place: each neighbour of face 5 is invalid too.
+                    gsp.expect(box.Contains(point), f'{label}: the point {point} is outside the mesh box')
+                    gsp.expect_close(normal.Length, 1.0, label + ' normal length', 1e-6)
+
+            colours = [
+                gsp.Color.FromArgb(255, 15 * index, 40, 255 - 15 * index)
+                for index in range(mesh.Faces.Count)
+            ]
+            instance = gsp.System.Activator.CreateInstance(colour_type)
+            solved = plugin.solve(instance, [mesh, colours])
+            label = mesh_label + ' Mesh Colours ~ Face'
+            gsp.expect_equal(solved.errors, [], label + ' errors')
+            gsp.expect_equal(solved.warnings, [invalid_mesh_warning(mesh, colours_use)], label + ' warnings')
+            # The component has no output. It keeps the mesh that it draws.
+            render = render_field.GetValue(instance)
+            drawn = mesh.Faces.Count - no_area
+            shown = {colour.ToArgb() for colour in render.VertexColors}
+            gsp.expect_equal(render.Faces.Count, drawn, label + ' drawn face count')
+            gsp.expect_equal(len(shown), drawn, label + ' drawn colour count')
+            gsp.expect_equal(colours[5].ToArgb() in shown, no_area == 0, label + ': face 5 is drawn')
+        gsp.expect_equal(compared, 9, 'the number of meshes with a valid reference mesh')
+
+        # A vertex index outside the mesh can make a mesh function of Rhino read outside the
+        # vertex array. A mesh without a face that has area has no meaningful result.
+        corners = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+        two = [gsp.Color.FromArgb(255, 200, 30, 30), gsp.Color.FromArgb(255, 30, 30, 200)]
+        rejected = [
+            (
+                gsp.make_mesh(corners, [(0, 1, 2), (0, 2, 9)]),
+                two,
+                'A face of the mesh has a vertex index that is not in the mesh.',
+            ),
+            (gsp.make_mesh(corners, [(0, 1, 0, 3)]), two[:1], 'The mesh has no face that has area.'),
+        ]
+        for mesh, colours, error in rejected:
+            for label, component, inputs, use in (
+                ('Mesh Closest Point Normal', 'IGM_meshClosestPtNorm',
+                 [mesh, Rhino.Geometry.Point3d(0.2, 0.3, 1.0)], uses),
+                ('Mesh Colours ~ Face', 'IGM_mapColorFace', [mesh, colours], colours_use),
+            ):
+                solved = plugin.solve(component, inputs)
+                gsp.expect_equal(solved.errors, [error], label + ' errors')
+                gsp.expect_equal(solved.warnings, [invalid_mesh_warning(mesh, use)], label + ' warnings')
+                # Grasshopper gives an output without a result one item without a value.
+                values = [value for index in range(len(solved.outputs)) for value in solved.values(index)]
+                gsp.expect(all(value is None for value in values), f'{label} outputs: {values}')
+
     def test_auto_face_outputs_match_rhino():
         meshes = [
             ('warped 4 by 4 quad grid', quad_grid()),
@@ -1741,6 +1827,10 @@ def main():
     report.run(
         'Random Points and Blue Noise Points: a mesh that Rhino finds invalid',
         test_sampling_uses_a_mesh_that_rhino_finds_invalid,
+    )
+    report.run(
+        'Mesh Closest Point Normal and Mesh Colours ~ Face: a mesh that Rhino finds invalid',
+        test_rhino_mesh_functions_use_a_mesh_that_rhino_finds_invalid,
     )
     report.run('Auto face rows: Rhino normal and center parity', test_auto_face_outputs_match_rhino)
     report.run('Signed Distance: Rhino quad closest point', test_quad_signed_distance_uses_rhino_closest_point)

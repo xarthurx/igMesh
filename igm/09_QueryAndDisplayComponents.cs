@@ -38,14 +38,33 @@ public sealed class IGM_meshClosestPtNorm : GH_Component {
     var mesh = new Mesh();
     Point3d point = Point3d.Unset;
     if (!da.GetData(0, ref mesh) || !da.GetData(1, ref point)) return;
-    if (!mesh.IsValid) {
-      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, "Invalid Mesh.");
-      return;
+
+    Mesh target = mesh;
+    if (InvalidMeshes.Warning(mesh, "The component uses the faces that have area.")
+        is string invalidMesh) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, invalidMesh);
+      if (InvalidMeshes.HasIndexOutsideMesh(mesh)) {
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Error, InvalidMeshes.IndexOutsideMesh);
+        return;
+      }
+      // In the copy, Rhino removes each face without area, and it makes a triangle from a
+      // quad that has a repeated corner. The vertices and their normals do not change.
+      target = mesh.DuplicateMesh();
+      target.Faces.CullDegenerateFaces();
+      if (target.Faces.Count == 0) {
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Error, InvalidMeshes.NoFaceWithArea);
+        return;
+      }
     }
     if (!point.IsValid) return;
 
-    MeshPoint closest = mesh.ClosestMeshPoint(point, 0.0)!;
-    Vector3d normal = mesh.NormalAt(closest);
+    MeshPoint? closest = target.ClosestMeshPoint(point, 0.0);
+    if (closest is null) {
+      AddRuntimeMessage(
+          GH_RuntimeMessageLevel.Error, "Rhino found no closest point on the mesh.");
+      return;
+    }
+    Vector3d normal = target.NormalAt(closest);
     da.SetData(0, closest.Point);
     da.SetData(1, normal);
   }

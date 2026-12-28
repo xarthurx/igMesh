@@ -35,12 +35,33 @@ public sealed class IGM_mapColorFace : GH_Component {
   protected override void SolveInstance(IGH_DataAccess da) {
     var mesh = new Mesh();
     if (!da.GetData(0, ref mesh)) return;
-    if (!mesh.IsValid) {
-      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, "Invalid Mesh.");
-      return;
-    }
 
     int faceCount = mesh.Faces.Count;
+    // For a mesh that Rhino finds invalid: the faces that Rhino finds without area. The
+    // component does not draw them.
+    bool[]? withoutArea = null;
+    int drawnCount = faceCount;
+    if (InvalidMeshes.Warning(mesh, "The component colours the faces that have area.")
+        is string invalidMesh) {
+      AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, invalidMesh);
+      if (InvalidMeshes.HasIndexOutsideMesh(mesh)) {
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Error, InvalidMeshes.IndexOutsideMesh);
+        return;
+      }
+      mesh.Faces.GetZeroAreaFaces(out int[] whollyDegenerate, out _);
+      withoutArea = new bool[faceCount];
+      foreach (int face in whollyDegenerate) {
+        if (!withoutArea[face]) {
+          withoutArea[face] = true;
+          drawnCount--;
+        }
+      }
+      if (drawnCount == 0) {
+        AddRuntimeMessage(GH_RuntimeMessageLevel.Error, InvalidMeshes.NoFaceWithArea);
+        return;
+      }
+    }
+
     int[] faceIndices = mesh.Faces.ToIntArray(false);
     Point3d[] vertices = mesh.Vertices.ToPoint3dArray();
     var faceColors = new List<System.Drawing.Color>();
@@ -53,20 +74,24 @@ public sealed class IGM_mapColorFace : GH_Component {
     }
 
     renderMesh = new Mesh();
-    var renderVertices = new Point3d[faceCount * 4];
-    var renderColors = new System.Drawing.Color[faceCount * 4];
-    var renderFaces = new MeshFace[faceCount];
+    var renderVertices = new Point3d[drawnCount * 4];
+    var renderColors = new System.Drawing.Color[drawnCount * 4];
+    var renderFaces = new MeshFace[drawnCount];
+    int drawn = 0;
     for (int i = 0; i < faceCount; i++) {
-      int offset = 4 * i;
-      renderVertices[offset] = vertices[faceIndices[offset]];
-      renderVertices[offset + 1] = vertices[faceIndices[offset + 1]];
-      renderVertices[offset + 2] = vertices[faceIndices[offset + 2]];
-      renderVertices[offset + 3] = vertices[faceIndices[offset + 3]];
+      if (withoutArea is not null && withoutArea[i]) continue;
+      int source = 4 * i;
+      int offset = 4 * drawn;
+      renderVertices[offset] = vertices[faceIndices[source]];
+      renderVertices[offset + 1] = vertices[faceIndices[source + 1]];
+      renderVertices[offset + 2] = vertices[faceIndices[source + 2]];
+      renderVertices[offset + 3] = vertices[faceIndices[source + 3]];
       renderColors[offset] = faceColors[i];
       renderColors[offset + 1] = faceColors[i];
       renderColors[offset + 2] = faceColors[i];
       renderColors[offset + 3] = faceColors[i];
-      renderFaces[i] = new MeshFace(offset, offset + 1, offset + 2, offset + 3);
+      renderFaces[drawn] = new MeshFace(offset, offset + 1, offset + 2, offset + 3);
+      drawn++;
     }
 
     renderMesh.Vertices.AddVertices(renderVertices);
