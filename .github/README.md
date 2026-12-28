@@ -99,6 +99,19 @@ Example: a sphere of radius 1 with 64 by 32 quads has its centre at (1000, 2000,
 
 If a result is not smooth for a mesh far from the origin, move the mesh near the origin before the analysis.
 
+## Faces without area in an invalid mesh
+
+Rhino finds a mesh invalid if, for example, a face has a repeated vertex or two corners of a face are at the same place. Four components use only the faces of such a mesh that have area: **Random Points**, **Blue Noise Points**, **Mesh Closest Point Normal** and **Mesh Colours ~ Face**. They show a warning with the reason that Rhino gives.
+
+These components decide in two ways which faces have area:
+
+- **Random Points** and **Blue Noise Points** use the triangles that Rhino makes from the quads, as each component that needs triangles does. [Changes from 0.7.2](#changes-from-072) gives the rule for a quad that Rhino does not split.
+- **Mesh Closest Point Normal** and **Mesh Colours ~ Face** use Rhino's test for a face without area.
+
+The two ways give the same faces, with one exception: a quad with four different vertices that has two opposite corners at the same place and its other two corners apart. Rhino splits this quad into two triangles that have area and that are at the same place. Thus the sampling components put points on them. Rhino's test finds the same quad without area. Thus the other two components do not use it.
+
+Example: a grid of 16 quads has one such quad. **Random Points** puts about 6 percent of its points on this quad. **Mesh Closest Point Normal** does not find a closest point on it.
+
 ## Changes from 0.6.5
 
 - **Mesh Info** reports the volume of the mesh. 0.6.5 always reported 10. If the mesh is not closed, consistently oriented and manifold, the volume and the centroid are undefined, with a warning.
