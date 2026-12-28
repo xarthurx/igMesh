@@ -1,0 +1,13 @@
+{
+  "plugin": {"name": "igMesh", "id": "9adf88b1-427d-4ce4-b72b-288d09821271"},
+  "files": [
+    {"file": "igmesh-0.6.5-all.gh"},
+    {"file": "igmesh-0.6.5-wired.gh"},
+    {"file": "igmesh-0.6.5-quads.gh"},
+    {"file": "igmesh-0.7.0-mac-all.gh"},
+    {"file": "igmesh-0.7.0-mac-wired.gh"},
+    {"file": "igmesh-0.7.0-mac-quads.gh"},
+    {"file": "../../scripts/Curvature.gh"},
+    {"file": "../../scripts/IGM_examples.gh"}
+  ]
+}
